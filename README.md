@@ -11,12 +11,12 @@ upgrade-rehearsal demo
 
 Use Python 3.11 or newer and Docker Compose v2 or v5 with a Linux x86_64 Docker daemon. The demo requires access to the image registries and runs without a model API key.
 
-The Docker integration run on commit `b51cb51` restored a synthetic backup with one asset row. The staged route preserved that row through both upgrades and matched the configured original at the target. The direct route stopped at migration, before the target row count and original-file checks. [Report](docs/docker-demo/report.md) · [Download JSON](docs/docker-demo/report.json?raw=1) · [GitHub Actions run](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/47293341086)
+The Docker integration run on commit `a7d4336` restored a synthetic backup with two assets, a PNG and an MP4. The staged route preserved both rows through both upgrades and matched both originals at the target. The direct route stopped at migration, before the target row count and original-file checks. [Report](docs/docker-demo/report.md) · [Download JSON](docs/docker-demo/report.json?raw=1) · [GitHub Actions run](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/47303893916)
 
 | Path | Restored asset rows | v1.131.3 | v1.132.3 | v1.137.0 | Target originals matched |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| A · Direct | 1 | 1 | — | Not reached | 0/1 (0 attempted) |
-| B · Staged | 1 | 1 | 1 | 1 | 1/1 |
+| A · Direct | 2 | 2 | — | Not reached | 0/2 (0 attempted) |
+| B · Staged | 2 | 2 | 2 | 2 | 2/2 |
 
 ## Supported releases and images
 

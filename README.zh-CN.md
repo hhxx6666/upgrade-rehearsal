@@ -11,12 +11,12 @@ upgrade-rehearsal demo
 
 需要 Python 3.11 或更新版本、Docker Compose v2 或 v5，以及 Linux x86_64 的 Docker 守护进程。演示需要能访问镜像仓库，但不需要模型 API Key。
 
-提交 `b51cb51` 的 Docker 集成演练还原了一份含 1 条资产记录的合成备份。分段路径每次升级后仍有 1 条记录，目标版本的原图 SHA-256 匹配。直升在迁移阶段停止，未到达目标版本的行数和原图校验。[演练报告](docs/docker-demo/report.md) · [下载 JSON](docs/docker-demo/report.json?raw=1) · [GitHub Actions 运行记录](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/47293341086)
+提交 `a7d4336` 的 Docker 集成演练还原了一份包含 PNG 和 MP4 两种资产的合成备份。分段路径每次升级后均保留 2 条记录，目标版本两个原始文件的 SHA-256 均匹配。直升在迁移阶段停止，未到达目标版本的行数和原始文件校验。[演练报告](docs/docker-demo/report.md) · [下载 JSON](docs/docker-demo/report.json?raw=1) · [GitHub Actions 运行记录](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/47303893916)
 
 | 路径 | 还原后的资产行数 | v1.131.3 | v1.132.3 | v1.137.0 | 目标版本原图匹配 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| A · 直升 | 1 | 1 | — | 未到达 | 0/1（尝试 0 次） |
-| B · 分段 | 1 | 1 | 1 | 1 | 1/1 |
+| A · 直升 | 2 | 2 | — | 未到达 | 0/2（尝试 0 次） |
+| B · 分段 | 2 | 2 | 2 | 2 | 2/2 |
 
 ## 支持的发版与镜像
 
