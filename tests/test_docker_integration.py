@@ -15,16 +15,19 @@ def test_real_demo(tmp_path):
     assert [direct["status"], staged["status"]] == ["check failed", "passed"]
     evidence = {item["id"]: item["code"] for item in report["evidence"]}
     assert evidence[direct["first_failure"]["evidence_id"]] == "invalid-upgrade-path"
-    assert [stage["status"] for stage in staged["final_originals"]] == ["passed"]
+    assert [stage["status"] for stage in staged["final_originals"]] == ["passed", "passed"]
+    assert {stage["name"] for stage in report["setup"] if stage["name"].startswith("upload ")} == {
+        "upload synthetic image/png", "upload synthetic video/mp4",
+    }
     assert direct["asset_coverage"]["v1.137.0"] == {
-        "requested": 1, "attempted": 0, "matched": 0, "matched_fraction": 0,
+        "requested": 2, "attempted": 0, "matched": 0, "matched_fraction": 0,
     }
     assert staged["asset_coverage"]["v1.137.0"] == {
-        "requested": 1, "attempted": 1, "matched": 1, "matched_fraction": 1,
+        "requested": 2, "attempted": 2, "matched": 2, "matched_fraction": 1,
     }
-    assert direct["restored_asset_rows"] == staged["restored_asset_rows"] == 1
-    assert direct["asset_counts"] == {"v1.131.3": 1}
-    assert staged["asset_counts"] == {"v1.131.3": 1, "v1.132.3": 1, "v1.137.0": 1}
+    assert direct["restored_asset_rows"] == staged["restored_asset_rows"] == 2
+    assert direct["asset_counts"] == {"v1.131.3": 2}
+    assert staged["asset_counts"] == {"v1.131.3": 2, "v1.132.3": 2, "v1.137.0": 2}
     for path in (direct, staged):
         baseline = [stage for stage in path["stages"] if stage["version"] == "v1.131.3"]
         assert baseline[-1]["name"] == "original SHA-256" and baseline[-1]["status"] == "passed"

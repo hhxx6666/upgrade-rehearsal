@@ -5,10 +5,50 @@ import tarfile
 import pytest
 
 from upgrade_rehearsal.docker import Command
+from upgrade_rehearsal.cli import main
 from upgrade_rehearsal.evidence import FAIL, PASS, UNKNOWN, CheckError, Report, SIGNAL_TEXT
 from upgrade_rehearsal.executor import classify, export_backup, run_path, run_rehearsals
 from upgrade_rehearsal.immich import Immich
 from upgrade_rehearsal.spec import DIRECT, SOURCE, STAGED, TARGET, Asset, Backup, Config, Login, Timeouts
+
+
+def test_seed_publish_is_retryable_after_partial_media_export(tmp_path, monkeypatch, config):
+    output = tmp_path / "sample-backup"
+    reports = tmp_path / "reports"
+    interrupted = True
+
+    def generate(_report, staged, _timeouts):
+        assert staged.parent == output.parent
+        assert staged != output and not output.exists()
+        dump = staged / "database.dump"
+        dump.write_bytes(b"PGDMP")
+        media = staged / "media"
+        media.mkdir()
+        (media / "photo.png").write_bytes(b"partial" if interrupted else b"complete")
+        if interrupted:
+            raise CheckError("sample-media-failed", "Injected failure during export.")
+        return Backup(dump, media, config.backup.login, config.backup.assets)
+
+    monkeypatch.setattr("upgrade_rehearsal.cli.preflight", lambda: ("ready", "Docker stubbed."))
+    monkeypatch.setattr("upgrade_rehearsal.cli.generate_backup", generate)
+    args = ["seed", "--output", str(output), "--report-dir", str(reports)]
+    assert main(args) == 2
+    assert not output.exists()
+    assert not list(tmp_path.glob(".upgrade-rehearsal-seed-*"))
+    interrupted = False
+    assert main(args) == 0
+    assert (output / "media" / "photo.png").read_bytes() == b"complete"
+    assert (output / "database.dump").read_bytes() == b"PGDMP"
+    assert (output / "rehearsal.yaml").is_file() and (output / "sample.env").is_file()
+    assert main(args) == 2
+    assert (output / "media" / "photo.png").read_bytes() == b"complete"
+    assert not list(tmp_path.glob(".upgrade-rehearsal-seed-*"))
+
+
+def test_seed_refuses_report_directory_inside_the_backup(tmp_path):
+    output = tmp_path / "sample-backup"
+    assert main(["seed", "--output", str(output), "--report-dir", str(output / "reports")]) == 2
+    assert not output.exists()
 
 
 @pytest.fixture

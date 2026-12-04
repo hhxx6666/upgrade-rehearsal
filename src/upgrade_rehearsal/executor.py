@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from contextlib import contextmanager
+from importlib.resources import files
 import os
 from pathlib import Path
 import secrets
@@ -13,6 +14,9 @@ from .docker import Project
 from .evidence import FAIL, PASS, UNKNOWN, CheckError, PathResult
 from .immich import Immich, png_image
 from .spec import DIRECT, DOCS, SOURCE, STAGED, TARGET, Asset, Backup, Login, Timeouts
+
+
+SAMPLE_ASSETS = (("rehearsal.png", "image/png"), ("rehearsal.mp4", "video/mp4"))
 
 
 @contextmanager
@@ -138,27 +142,30 @@ def generate_backup(report, destination: Path, timeouts: Timeouts) -> Backup:
             report.step(stages, "create synthetic account", lambda: api.authenticate(login, create=True), version=SOURCE)
             assets = []
 
-            def upload():
-                assets.append(Asset(*api.upload(png_image())))
-                return "sample-uploaded", "Immich returned a new asset ID for the generated PNG."
+            for number, (filename, media_type) in enumerate(SAMPLE_ASSETS, start=1):
+                def upload():
+                    content = (png_image() if media_type == "image/png"
+                               else files(__package__).joinpath("sample.mp4").read_bytes())
+                    assets.append(Asset(*api.upload(content, filename=filename, media_type=media_type)))
+                    return "sample-uploaded", f"Immich returned a new asset ID for the synthetic {media_type}."
 
-            report.step(stages, "upload synthetic PNG", upload, version=SOURCE, asset="asset-1")
-            asset = assets[0]
-            report.step(stages, "read asset", lambda: api.asset(asset), version=SOURCE, asset="asset-1")
-            report.step(stages, "original SHA-256", lambda: api.original(asset), version=SOURCE, asset="asset-1")
+                label = f"asset-{number}"
+                report.step(stages, f"upload synthetic {media_type}", upload, version=SOURCE, asset=label)
+                asset = assets[-1]
+                report.step(stages, "read asset", lambda: api.asset(asset), version=SOURCE, asset=label)
+                report.step(stages, "original SHA-256", lambda: api.original(asset), version=SOURCE, asset=label)
             report.step(stages, "export synthetic backup", lambda: export_backup(project, destination), version=SOURCE)
         if stages[-1].status != PASS:
             raise CheckError("seed-cleanup-failed", "Cleanup of the synthetic source project could not be verified.")
-    return Backup(destination / "database.dump", destination / "media", login, (asset,))
+    return Backup(destination / "database.dump", destination / "media", login, tuple(assets))
 
 
 def save_example(backup, destination):
-    asset = backup.assets[0]
     config = {
         "source": SOURCE, "target": TARGET, "paths": [list(path) for path in (DIRECT, STAGED)],
         "backup": {"dump": "database.dump", "media": "media"},
         "auth": {"email_env": "IMMICH_REHEARSAL_EMAIL", "password_env": "IMMICH_REHEARSAL_PASSWORD"},
-        "assets": [{"id": asset.id, "sha256": asset.sha256}],
+        "assets": [{"id": asset.id, "sha256": asset.sha256} for asset in backup.assets],
     }
     (destination / "rehearsal.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     fd = os.open(destination / "sample.env", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

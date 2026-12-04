@@ -40,7 +40,7 @@ python examples/generate_sample.py --output sample-backup
 upgrade-rehearsal run --config sample-backup/rehearsal.yaml --report-dir rehearsal-output/from-backup
 ```
 
-生成脚本会启动源版本、创建合成账号、上传一张生成的 PNG，并把返回的 asset UUID 和 PNG 的 SHA-256 写进 `sample-backup/rehearsal.yaml`。样例目录里还包含一份自定义的 PostgreSQL dump、与它匹配的媒体目录树，以及存有合成凭据的本地 `sample.env`。示例配置同时选择两条路径，所以正常的 `run` 在路径 A 复现迁移失败时会返回 `1`。只想演练分段路径，就只写路径 B。
+生成脚本会启动源版本、创建合成账号并上传一张 PNG 和一段一秒钟的 H.264 MP4。两个资产的 UUID 和原始文件 SHA-256 都写入 `sample-backup/rehearsal.yaml`。转储文件、媒体树、配置和本地凭据 `sample.env` 先写到同父目录的临时目录，全部写完后一次性发布。导出失败时可在相同路径重试。`--report-dir` 应位于备份目录之外。示例配置同时选择两条路径，所以 `run` 在路径 A 复现迁移失败时会返回 `1`。只想演练分段路径，可在配置中仅保留路径 B。
 
 ## 用自己的备份
 

@@ -118,18 +118,19 @@ class Immich:
             raise CheckError("sha256-mismatch", "The downloaded original differed from the expected SHA-256.", FAIL)
         return "sha256-match", "The streamed original matched the expected SHA-256."
 
-    def upload(self, image):
+    def upload(self, content, *, filename, media_type):
         stamp = "2025-04-01T00:00:00.000Z"
-        fields = {"deviceAssetId": "rehearsal-image", "deviceId": "rehearsal-device",
+        fields = {"deviceAssetId": filename, "deviceId": "rehearsal-device",
                   "fileCreatedAt": stamp, "fileModifiedAt": stamp}
-        response = self.probe("upload", fields=fields, png=b64encode(image).decode("ascii"))
+        response = self.probe("upload", fields=fields, filename=filename, media_type=media_type,
+                              content=b64encode(content).decode("ascii"))
         try:
             identifier = str(UUID(response.get("value")))
         except (ValueError, TypeError, AttributeError) as exc:
             raise CheckError("upload-failed", "Immich did not return a synthetic asset ID.") from exc
         if response.get("status") != 201:
             raise CheckError("upload-failed", "Immich did not create the synthetic asset.")
-        return identifier, sha256(image).hexdigest()
+        return identifier, sha256(content).hexdigest()
 
 
 def png_image():

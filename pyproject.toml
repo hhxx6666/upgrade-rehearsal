@@ -18,7 +18,7 @@ test = ["pytest>=8"]
 upgrade-rehearsal = "upgrade_rehearsal.cli:main"
 
 [tool.setuptools.package-data]
-upgrade_rehearsal = ["compose.yaml", "agent_prompt.txt"]
+upgrade_rehearsal = ["compose.yaml", "agent_prompt.txt", "sample.mp4"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

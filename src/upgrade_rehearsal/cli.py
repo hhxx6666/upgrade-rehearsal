@@ -9,7 +9,7 @@ from .agent import analyze_failure, gpt_response
 from .backup import validate_backup
 from .docker import preflight
 from .evidence import FAIL, NOT_RUN, PASS, UNKNOWN, CheckError, PathResult, Report
-from .executor import classify, generate_backup, run_rehearsals, save_example
+from .executor import SAMPLE_ASSETS, classify, generate_backup, run_rehearsals, save_example
 from .spec import DIRECT, STAGED, Config, ConfigError, Timeouts, load_config
 
 
@@ -45,6 +45,34 @@ def checked_config(config_path, report_dir):
     return config
 
 
+def seed_output(args, report):
+    destination = args.output.absolute()
+
+    def prepare_output():
+        if destination.exists() or destination.is_symlink():
+            raise CheckError("sample-output-exists", "The sample backup output already exists.")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        return "sample-directory", "The destination is available for a new sample backup."
+
+    report.step(report.setup, "sample output", prepare_output)
+    with TemporaryDirectory(prefix=".upgrade-rehearsal-seed-", dir=destination.parent) as temporary:
+        staged = Path(temporary)
+        backup = generate_backup(report, staged, Timeouts())
+
+        def write_config():
+            save_example(backup, staged)
+            return "sample-config", "The sample configuration and credentials were written."
+
+        def publish():
+            if destination.exists() or destination.is_symlink():
+                raise CheckError("sample-output-exists", "The sample backup output already exists.")
+            staged.rename(destination)
+            return "sample-published", "The complete backup was published as one directory."
+
+        report.step(report.setup, "sample manifest", write_config)
+        report.step(report.setup, "publish sample backup", publish)
+
+
 def run_cli(args, report):
     config = None
     if args.mode == "run":
@@ -55,20 +83,11 @@ def run_cli(args, report):
 
         report.step(report.setup, "configuration", validate_config)
         report.step(report.setup, "validate backup", lambda: validate_backup(config.backup, config.timeouts.restore))
+    if args.mode == "seed" and args.report_dir.resolve().is_relative_to(args.output.resolve()):
+        raise CheckError("configuration-invalid", "The report directory must be outside the backup output.")
     report.step(report.setup, "Docker preflight", preflight)
     if args.mode == "seed":
-        def create_output():
-            args.output.mkdir(mode=0o700, parents=True)
-            return "sample-directory", "An exclusive output directory was created for the synthetic backup."
-
-        report.step(report.setup, "sample output", create_output)
-        backup = generate_backup(report, args.output, Timeouts())
-
-        def write_config():
-            save_example(backup, args.output)
-            return "sample-config", "The synthetic asset ID and SHA-256 were recorded in the example configuration."
-
-        report.step(report.setup, "sample manifest", write_config)
+        seed_output(args, report)
         report.status = PASS
         return
     model = None
@@ -111,7 +130,7 @@ def main(argv=None):
     if args.mode == "demo":
         for name, versions in (("Path A", DIRECT), ("Path B", STAGED)):
             if not any(path.versions == versions for path in report.paths):
-                report.paths.append(PathResult(name, versions, assets_requested=1))
+                report.paths.append(PathResult(name, versions, assets_requested=len(SAMPLE_ASSETS)))
     try:
         report.write(args.report_dir)
     except OSError:

@@ -36,9 +36,10 @@ def execute(message):
         data = b""
         for key, value in message["fields"].items():
             data += f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
-        data += (f'--{boundary}\r\nContent-Disposition: form-data; name="assetData"; filename="rehearsal.png"\r\n'
-                 "Content-Type: image/png\r\n\r\n").encode()
-        data += b64decode(message["png"]) + f"\r\n--{boundary}--\r\n".encode()
+        filename, media_type = message["filename"], message["media_type"]
+        data += (f'--{boundary}\r\nContent-Disposition: form-data; name="assetData"; filename="{filename}"\r\n'
+                 f"Content-Type: {media_type}\r\n\r\n").encode()
+        data += b64decode(message["content"]) + f"\r\n--{boundary}--\r\n".encode()
     elif op in {"asset", "original"}:
         suffix = message["asset_id"] + ("/original" if op == "original" else "")
     request = Request("http://immich:2283/api" + path + suffix, data=data, headers=headers)

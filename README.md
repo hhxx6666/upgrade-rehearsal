@@ -40,7 +40,7 @@ python examples/generate_sample.py --output sample-backup
 upgrade-rehearsal run --config sample-backup/rehearsal.yaml --report-dir rehearsal-output/from-backup
 ```
 
-The generator starts the source release, creates a synthetic account, uploads a generated PNG, and records the returned asset UUID and the PNG SHA-256 in `sample-backup/rehearsal.yaml`. The sample directory also contains a custom PostgreSQL dump, its matching media tree, and a local `sample.env` with the synthetic credentials. The example configuration selects both paths, so a normal `run` returns `1` when Path A reproduces the migration failure. List only Path B to rehearse the staged route by itself.
+The generator starts the source release, creates a synthetic account, and uploads a PNG and a one-second H.264 MP4. It records both asset IDs and original-file SHA-256 hashes in `sample-backup/rehearsal.yaml`. The dump, media tree, configuration and local `sample.env` are written to a temporary sibling directory before the complete backup is published. An interrupted export can be retried at the same path. Keep `--report-dir` outside the backup directory. The example configuration selects both paths, so `run` returns `1` when Path A reproduces the migration failure. List only Path B to rehearse the staged route by itself.
 
 ## Use your own backup
 
