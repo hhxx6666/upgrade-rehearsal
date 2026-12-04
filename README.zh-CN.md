@@ -11,18 +11,12 @@ upgrade-rehearsal demo
 
 需要 Python 3.11 或更新版本、Docker Compose v2 或 v5，以及 Linux x86_64 的 Docker 守护进程。演示需要能访问镜像仓库，但不需要模型 API Key。
 
-可查看 [Docker 集成演练报告](docs/docker-demo/report.md) 或[下载 JSON](docs/docker-demo/report.json?raw=1)。分段路径在目标版本校验了 1/1 个配置的原始文件。直升在迁移阶段停止，目标版本校验了 0/1 个。[GitHub Actions 运行记录](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/46001628557)
+提交 `b51cb51` 的 Docker 集成演练还原了一份含 1 条资产记录的合成备份。分段路径每次升级后仍有 1 条记录，目标版本的原图 SHA-256 匹配。直升在迁移阶段停止，未到达目标版本的行数和原图校验。[演练报告](docs/docker-demo/report.md) · [下载 JSON](docs/docker-demo/report.json?raw=1) · [GitHub Actions 运行记录](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/47293341086)
 
-以下输出是在 Ubuntu 24.04 / x86_64、Docker Compose 2.40.3 上实际运行的结果。
-
-```text
-UpgradeRehearsal demo — passed
-Path A v1.131.3 -> v1.137.0 — check failed
-  migration — Migrations failed: Error: Invalid upgrade path
-Path B v1.131.3 -> v1.132.3 -> v1.137.0 — passed
-  Original SHA-256 matches — 1/1 checked
-Wrote report.md and report.json to the report directory.
-```
+| 路径 | 还原后的资产行数 | v1.131.3 | v1.132.3 | v1.137.0 | 目标版本原图匹配 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A · 直升 | 1 | 1 | — | 未到达 | 0/1（尝试 0 次） |
+| B · 分段 | 1 | 1 | 1 | 1 | 1/1 |
 
 ## 支持的发版与镜像
 
@@ -79,7 +73,7 @@ CLI 默认把 `report.md` 和 `report.json` 写到 `rehearsal-output`。报告�
 
 原图覆盖率按路径和版本列出配置数量、尝试 SHA-256 校验的数量及哈希匹配的数量。匹配比例的分母为配置中选定的资产总数。
 
-使用自有备份时，预检会打开每个普通媒体文件并检查转储文件的签名。每次还原前，使用固定源镜像的 `pg_restore --list` 验证归档目录可读，且包含 Immich 资产表的数据项。归档数据本身仍由事务还原验证。报告记录还原后的数据库资产行数，并与每个版本启动后的数量比较。行数变化会判定该路径失败。行数覆盖整张资产表，API 可读性和原图哈希仅校验配置选中的资产。前文的 Docker 报告生成于加入行数检查之前。
+使用自有备份时，预检会打开每个普通媒体文件并检查转储文件的签名。每次还原前，使用固定源镜像的 `pg_restore --list` 验证归档目录可读，且包含 Immich 资产表的数据项。归档数据本身仍由事务还原验证。报告记录还原后的数据库资产行数，并与每个版本启动后的数量比较。行数变化会判定该路径失败。行数覆盖整张资产表，API 可读性和原图哈希仅校验配置选中的资产。
 
 证据来自白名单内的应用日志、API 返回结果和命令状态。报告使用 `asset-1` 这类资产代号，不写入 dump 内容、源路径、原始日志、照片字节、UUID、哈希或凭据。要启用 GPT 分析，加上 `--gpt-model MODEL` 并设置 `OPENAI_API_KEY`。模型拿到的也是同一份已脱敏证据、各阶段结果、官方文档索引和尚未尝试的配置路径。它的结构化回答需要引用证据，可以为一条允许的剩余路径排定优先级。每条路径都用原始备份和新的项目重跑，结论由执行器的检查决定。内置分析不需要 GPT 服务。
 

@@ -11,18 +11,12 @@ upgrade-rehearsal demo
 
 Use Python 3.11 or newer and Docker Compose v2 or v5 with a Linux x86_64 Docker daemon. The demo requires access to the image registries and runs without a model API key.
 
-Read the [Docker integration report](docs/docker-demo/report.md) or [download its JSON](docs/docker-demo/report.json?raw=1). The staged route matched 1 of 1 configured originals at the target version. The direct route stopped at migration with 0 of 1 originals checked at the target. [GitHub Actions run](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/46001628557)
+The Docker integration run on commit `b51cb51` restored a synthetic backup with one asset row. The staged route preserved that row through both upgrades and matched the configured original at the target. The direct route stopped at migration, before the target row count and original-file checks. [Report](docs/docker-demo/report.md) · [Download JSON](docs/docker-demo/report.json?raw=1) · [GitHub Actions run](https://github.com/hhxx6666/upgrade-rehearsal/actions/runs/47293341086)
 
-Actual demo output from Ubuntu 24.04 on x86_64 with Docker Compose 2.40.3.
-
-```text
-UpgradeRehearsal demo — passed
-Path A v1.131.3 -> v1.137.0 — check failed
-  migration — Migrations failed: Error: Invalid upgrade path
-Path B v1.131.3 -> v1.132.3 -> v1.137.0 — passed
-  Original SHA-256 matches — 1/1 checked
-Wrote report.md and report.json to the report directory.
-```
+| Path | Restored asset rows | v1.131.3 | v1.132.3 | v1.137.0 | Target originals matched |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A · Direct | 1 | 1 | — | Not reached | 0/1 (0 attempted) |
+| B · Staged | 1 | 1 | 1 | 1 | 1/1 |
 
 ## Supported releases and images
 
@@ -83,7 +77,7 @@ The rehearsal covers application bootstrap and migration, API readiness and vers
 
 Original-file coverage reports requested, attempted and matched SHA-256 checks for each path and version. Matched share is the number of matching originals divided by the number configured for that version. It measures coverage of the configured selection.
 
-For a supplied backup, preflight opens each regular media file and checks the dump signature. Before each restore, the pinned source image's `pg_restore --list` checks that the archive table of contents can be read and includes the Immich asset table data. The transactional restore still validates the data payload. The report records the restored database asset row count and compares it with the row count after each version starts. A changed count fails the path. Row counts cover the entire asset table, while API reads and original-file hash checks cover only the configured assets. The Docker report above predates this row-count check.
+For a supplied backup, preflight opens each regular media file and checks the dump signature. Before each restore, the pinned source image's `pg_restore --list` checks that the archive table of contents can be read and includes the Immich asset table data. The transactional restore still validates the data payload. The report records the restored database asset row count and compares it with the row count after each version starts. A changed count fails the path. Row counts cover the entire asset table, while API reads and original-file hash checks cover only the configured assets.
 
 ## Test
 
