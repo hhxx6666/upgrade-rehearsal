@@ -1,8 +1,8 @@
-# UpgradeRehearsal v0.1
+# UpgradeRehearsal v0.2
 
 UpgradeRehearsal restores an Immich backup in isolated Docker Compose projects, rehearses version upgrades, and verifies original photos by SHA-256 through the authenticated API.
 
-[简体中文](README.zh-CN.md) · MIT
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · MIT
 
 ```sh
 python -m pip install -e '.[test]'

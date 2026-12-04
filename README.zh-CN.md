@@ -1,8 +1,8 @@
-# UpgradeRehearsal v0.1
+# UpgradeRehearsal v0.2
 
 UpgradeRehearsal 把 Immich 备份还原到隔离的 Docker Compose 项目里，演练版本升级，并通过已认证的 API 按 SHA-256 校验原始照片。
 
-[English](README.md) · MIT
+[English](README.md) · [变更记录](CHANGELOG.md) · MIT
 
 ```sh
 python -m pip install -e '.[test]'
