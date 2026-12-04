@@ -54,7 +54,7 @@ def run_cli(args, report):
             return "configuration-valid", "The configuration lists only supported upgrade paths and valid asset selectors."
 
         report.step(report.setup, "configuration", validate_config)
-        report.step(report.setup, "validate backup", lambda: validate_backup(config.backup))
+        report.step(report.setup, "validate backup", lambda: validate_backup(config.backup, config.timeouts.restore))
     report.step(report.setup, "Docker preflight", preflight)
     if args.mode == "seed":
         def create_output():

@@ -76,6 +76,8 @@ class PathResult:
     stages: list[Stage] = field(default_factory=list)
     status: str = NOT_RUN
     assets_requested: int | None = None
+    restored_asset_rows: int | None = None
+    asset_counts: dict[str, int] = field(default_factory=dict)
 
     @property
     def first_failure(self) -> Stage | None:
@@ -167,6 +169,16 @@ class Report:
                 lines.append(f"| {stage.version or '—'} | {stage.name} | {stage.asset or '—'} | {stage.status} | "
                              f"{stage.seconds:.3f} | {stage.evidence_id} |")
         if self.paths:
+            lines.extend(["", "## Database asset rows", "",
+                          "Counts come from the entire database asset table. Originals are checked separately below.", "",
+                          "| Path | Restored | Version | Observed | Net change |", "| --- | ---: | --- | ---: | ---: |"])
+            for path in self.paths:
+                for version in path.versions:
+                    baseline = path.restored_asset_rows
+                    observed = path.asset_counts.get(version)
+                    change = observed - baseline if observed is not None and baseline is not None else "—"
+                    lines.append(f"| {path.name} | {baseline if baseline is not None else '—'} | {version} | "
+                                 f"{observed if observed is not None else '—'} | {change} |")
             lines.extend(["", "## Original-file coverage", "",
                           "The denominator is the number of configured assets for each version.", "",
                           "| Path | Version | Requested | SHA-256 attempted | SHA-256 matched | Matched share |",

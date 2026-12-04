@@ -22,6 +22,9 @@ def test_real_demo(tmp_path):
     assert staged["asset_coverage"]["v1.137.0"] == {
         "requested": 1, "attempted": 1, "matched": 1, "matched_fraction": 1,
     }
+    assert direct["restored_asset_rows"] == staged["restored_asset_rows"] == 1
+    assert direct["asset_counts"] == {"v1.131.3": 1}
+    assert staged["asset_counts"] == {"v1.131.3": 1, "v1.132.3": 1, "v1.137.0": 1}
     for path in (direct, staged):
         baseline = [stage for stage in path["stages"] if stage["version"] == "v1.131.3"]
         assert baseline[-1]["name"] == "original SHA-256" and baseline[-1]["status"] == "passed"

@@ -83,6 +83,8 @@ The rehearsal covers application bootstrap and migration, API readiness and vers
 
 Original-file coverage reports requested, attempted and matched SHA-256 checks for each path and version. Matched share is the number of matching originals divided by the number configured for that version. It measures coverage of the configured selection.
 
+For a supplied backup, preflight opens each regular media file and checks the dump signature. Before each restore, the pinned source image's `pg_restore --list` checks that the archive table of contents can be read and includes the Immich asset table data. The transactional restore still validates the data payload. The report records the restored database asset row count and compares it with the row count after each version starts. A changed count fails the path. Row counts cover the entire asset table, while API reads and original-file hash checks cover only the configured assets. The Docker report above predates this row-count check.
+
 ## Test
 
 ```sh

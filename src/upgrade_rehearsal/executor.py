@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from .backup import copy_media, restore_database
+from .backup import asset_row_count, copy_media, inspect_database_archive, restore_database
 from .docker import Project
 from .evidence import FAIL, PASS, UNKNOWN, CheckError, PathResult
 from .immich import Immich, png_image
@@ -67,15 +67,32 @@ def run_path(report, config, versions, *, project_factory=Project, api_factory=I
             stages = path.stages
             project = project_factory(Path(temporary), config.timeouts)
             api = api_factory(project)
+
+            def check_count(version):
+                count = asset_row_count(project, version)
+                path.asset_counts[version] = count
+                if count != path.restored_asset_rows:
+                    raise CheckError("asset-count-changed",
+                                     f"Database asset rows changed from {path.restored_asset_rows} to {count}.", FAIL)
+                return "asset-count-matched", f"Database asset row count matched the restore baseline ({count})."
+
+            def restored_count():
+                path.restored_asset_rows = asset_row_count(project, SOURCE)
+                return "asset-count-baseline", f"The restored database contains {path.restored_asset_rows} asset rows."
+
             with cleanup_on_exit(report, stages, project):
                 step(stages, "image pull", lambda: project.pull(SOURCE), version=SOURCE)
                 step(stages, "dependencies", project.dependencies, version=SOURCE)
+                step(stages, "archive preflight", lambda: inspect_database_archive(project, config.backup.dump), version=SOURCE)
                 step(stages, "restore database", lambda: restore_database(project, config.backup.dump), version=SOURCE)
+                step(stages, "restored asset rows", restored_count, version=SOURCE)
                 step(stages, "copy media", lambda: copy_media(project, config.backup.media), version=SOURCE)
                 start_application(report, stages, project, api, SOURCE)
+                step(stages, "database asset rows", lambda: check_count(SOURCE), version=SOURCE)
                 verify(report, stages, api, config.backup, SOURCE)
                 for version in versions[1:]:
                     boot(report, stages, project, api, version)
+                    step(stages, "database asset rows", lambda: check_count(version), version=version)
                     verify(report, stages, api, config.backup, version)
     except CheckError:
         pass

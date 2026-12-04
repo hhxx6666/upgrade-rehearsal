@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -43,3 +44,19 @@ def test_rejects_a_plain_sql_dump(example):
     with pytest.raises(CheckError) as error:
         validate_backup(config.backup)
     assert error.value.code == "unsupported-dump"
+
+
+def test_preflight_opens_nested_regular_media_files_and_rejects_special_entries(example, monkeypatch):
+    config = load_config(example)
+    config.backup.dump.write_bytes(b"PGDMP header fixture")
+    (config.backup.media / "upload").mkdir(parents=True)
+    original = config.backup.media / "upload" / "photo.png"
+    original.write_bytes(b"image")
+    assert "Opened 1" in validate_backup(config.backup)[1]
+
+    real_lstat = Path.lstat
+    monkeypatch.setattr(Path, "lstat",
+                        lambda path: SimpleNamespace(st_file_attributes=0x400) if path == original else real_lstat(path))
+    with pytest.raises(CheckError) as error:
+        validate_backup(config.backup)
+    assert error.value.code == "unsupported-media"

@@ -45,8 +45,16 @@ class FakeProject:
         return "start", "Container started."
 
     def compose(self, *args, **options):
+        if "psql" in args:
+            table = "asset" if self.version == TARGET else "assets"
+            assert args[-1] == f"SELECT count(*) FROM public.{table}"
+            count = 0 if self.version == TARGET and self.failure == "asset-loss" else 1
+            return Command(0, f"{count}\n".encode(), b"")
         stream = options["stdin"]
         if "pg_restore" in args:
+            if "--list" in args:
+                content = b"3316; 0 16394 TABLE DATA public assets postgres\n"
+                return Command(0, b"" if self.failure == "archive" else content, b"")
             assert "--single-transaction" in args
             self.dump = stream.read()
             if self.failure == "restore":
@@ -113,6 +121,9 @@ def test_paths_restore_the_same_unmodified_backup_in_separate_projects(config, t
     assert classify(report, demonstration=False) == FAIL
     assert report.paths[1].final_originals[0].status == PASS
     paths = report.as_json()["paths"]
+    assert paths[0]["restored_asset_rows"] == paths[1]["restored_asset_rows"] == 1
+    assert paths[0]["asset_counts"] == {SOURCE: 1}
+    assert paths[1]["asset_counts"] == {SOURCE: 1, STAGED[1]: 1, TARGET: 1}
     assert paths[0]["asset_coverage"][TARGET] == {
         "requested": 1, "attempted": 0, "matched": 0, "matched_fraction": 0,
     }
@@ -120,6 +131,7 @@ def test_paths_restore_the_same_unmodified_backup_in_separate_projects(config, t
         "requested": 1, "attempted": 1, "matched": 1, "matched_fraction": 1,
     }
     assert f"| Path A | {TARGET} | 1 | 0 | 0 | 0.0% |" in report.markdown()
+    assert f"| Path B | 1 | {TARGET} | 1 | 0 |" in report.markdown()
     assert report.analysis[0]["next_path"] == STAGED
     report.write(tmp_path / "reports")
     for file in (tmp_path / "reports").iterdir():
@@ -128,11 +140,13 @@ def test_paths_restore_the_same_unmodified_backup_in_separate_projects(config, t
 
 
 @pytest.mark.parametrize("failure, code, verdict", [
+    ("archive", "archive-incompatible", UNKNOWN),
     ("restore", "restore-failed", UNKNOWN),
     ("migration", "invalid-upgrade-path", FAIL),
     ("startup", "startup-timeout", UNKNOWN),
     ("missing", "original-missing", FAIL),
     ("digest", "sha256-mismatch", FAIL),
+    ("asset-loss", "asset-count-changed", FAIL),
 ])
 def test_failed_checks_have_distinct_evidence(config, failure, code, verdict):
     report = Report("run")
@@ -142,8 +156,13 @@ def test_failed_checks_have_distinct_evidence(config, failure, code, verdict):
     assert report.evidence_for(outcome.first_failure).code == code
     assert outcome.stages[-1].name == "cleanup"
     assert outcome.stages[-1].status == PASS
-    if failure == "restore":
+    if failure in {"restore", "archive"}:
         assert not any(stage.version == TARGET for stage in outcome.stages)
+    if failure == "archive":
+        assert not any(stage.name == "restore database" for stage in outcome.stages)
+    if failure == "asset-loss":
+        assert outcome.restored_asset_rows == 1 and outcome.asset_counts[TARGET] == 0
+        assert not outcome.final_originals
     if failure in {"missing", "digest"}:
         assert outcome.final_originals[0].status == FAIL
         assert outcome.asset_coverage()[TARGET] == {
