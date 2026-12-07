@@ -1,8 +1,8 @@
 import argparse
-from functools import partial
 import os
-from pathlib import Path
 import signal
+from functools import partial
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .agent import analyze_failure, gpt_response

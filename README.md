@@ -5,10 +5,6 @@ UpgradeRehearsal restores an Immich backup in isolated Docker Compose projects, 
 [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
 ```sh
-# One-line trial via uvx or pipx (once published to PyPI)
-uvx --from upgrade-rehearsal upgrade-rehearsal demo
-
-# Or install from source
 python -m pip install -e '.[test]'
 upgrade-rehearsal demo
 ```
@@ -91,3 +87,17 @@ python -m pytest -q -m docker
 ```
 
 GitHub Actions runs `ruff` static checks and the Docker-free tests on Python 3.11, 3.12 and 3.13 by default. The workflow's manual dispatch also runs the real-container integration test on Linux x86_64 and uploads the sanitized reports.
+
+## Publishing to PyPI
+
+`.github/workflows/publish.yml` is triggered manually (`workflow_dispatch`) so publishing to PyPI always requires explicit confirmation. Before running it for the first time:
+
+1. Verify that the package name `upgrade-rehearsal` is available or owned by your PyPI account.
+2. Create a GitHub Actions Environment named `pypi` in repository settings.
+3. Register `.github/workflows/publish.yml` as a PyPI Trusted Publisher bound to this repository and the `pypi` environment.
+
+After publishing to PyPI, the CLI can also be invoked without cloning:
+
+```sh
+uvx --from upgrade-rehearsal upgrade-rehearsal demo
+```

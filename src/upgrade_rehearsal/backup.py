@@ -1,15 +1,14 @@
 import os
-from pathlib import Path
 import re
 import stat
 import tarfile
+from pathlib import Path
 from tempfile import TemporaryFile
 from time import monotonic
 
 from .docker import remaining
 from .evidence import CheckError
 from .spec import DEFAULT_REGISTRY
-
 
 ASSET_TABLES = {
     version: release.asset_table for version, release in DEFAULT_REGISTRY.releases.items()

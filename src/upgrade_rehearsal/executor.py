@@ -1,10 +1,10 @@
+import os
+import secrets
+import signal
 from collections.abc import Callable
 from contextlib import contextmanager
 from importlib.resources import files
-import os
 from pathlib import Path
-import secrets
-import signal
 from tempfile import TemporaryDirectory
 
 import yaml
@@ -14,7 +14,6 @@ from .docker import Project
 from .evidence import FAIL, PASS, UNKNOWN, CheckError, PathResult
 from .immich import Immich, png_image
 from .spec import DIRECT, DOCS, SOURCE, STAGED, TARGET, Asset, Backup, Login, Timeouts
-
 
 SAMPLE_ASSETS = (("rehearsal.png", "image/png"), ("rehearsal.mp4", "video/mp4"))
 
@@ -57,8 +56,8 @@ def verify(report, stages, api, backup, version):
     report.step(stages, "authentication", lambda: api.authenticate(backup.login), version=version)
     for index, asset in enumerate(backup.assets, start=1):
         alias = f"asset-{index}"
-        report.step(stages, "read asset", lambda: api.asset(asset), version=version, asset=alias)
-        report.step(stages, "original SHA-256", lambda: api.original(asset), version=version, asset=alias)
+        report.step(stages, "read asset", lambda asset=asset: api.asset(asset), version=version, asset=alias)
+        report.step(stages, "original SHA-256", lambda asset=asset: api.original(asset), version=version, asset=alias)
 
 
 def run_path(report, config, versions, *, project_factory=Project, api_factory=Immich):
@@ -102,7 +101,7 @@ def run_path(report, config, versions, *, project_factory=Project, api_factory=I
                 verify(report, stages, api, config.backup, source)
                 for version in versions[1:]:
                     boot(report, stages, project, api, version)
-                    step(stages, "database asset rows", lambda: check_count(version), version=version)
+                    step(stages, "database asset rows", lambda version=version: check_count(version), version=version)
                     verify(report, stages, api, config.backup, version)
     except CheckError:
         pass
@@ -149,7 +148,7 @@ def generate_backup(report, destination: Path, timeouts: Timeouts) -> Backup:
             assets = []
 
             for number, (filename, media_type) in enumerate(SAMPLE_ASSETS, start=1):
-                def upload():
+                def upload(filename=filename, media_type=media_type):
                     content = (png_image() if media_type == "image/png"
                                else files(__package__).joinpath("sample.mp4").read_bytes())
                     assets.append(Asset(*api.upload(content, filename=filename, media_type=media_type)))
@@ -158,8 +157,8 @@ def generate_backup(report, destination: Path, timeouts: Timeouts) -> Backup:
                 label = f"asset-{number}"
                 report.step(stages, f"upload synthetic {media_type}", upload, version=SOURCE, asset=label)
                 asset = assets[-1]
-                report.step(stages, "read asset", lambda: api.asset(asset), version=SOURCE, asset=label)
-                report.step(stages, "original SHA-256", lambda: api.original(asset), version=SOURCE, asset=label)
+                report.step(stages, "read asset", lambda asset=asset: api.asset(asset), version=SOURCE, asset=label)
+                report.step(stages, "original SHA-256", lambda asset=asset: api.original(asset), version=SOURCE, asset=label)
             report.step(stages, "export synthetic backup", lambda: export_backup(project, destination), version=SOURCE)
         if stages[-1].status != PASS:
             raise CheckError("seed-cleanup-failed", "Cleanup of the synthetic source project could not be verified.")

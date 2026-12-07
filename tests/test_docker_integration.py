@@ -8,7 +8,7 @@ import pytest
 @pytest.mark.docker
 def test_real_demo(tmp_path):
     result = subprocess.run([sys.executable, "-m", "upgrade_rehearsal", "demo", "--report-dir", str(tmp_path)],
-                            capture_output=True, text=True, timeout=2400)
+                            capture_output=True, text=True, timeout=2400, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
     report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
     direct, staged = report["paths"]

@@ -1,14 +1,14 @@
+import json
+import struct
+import zlib
 from base64 import b64encode
 from hashlib import sha256
 from importlib.resources import files
-import json
-import struct
 from time import monotonic
 from uuid import UUID
-import zlib
 
 from .docker import remaining, wait_for
-from .evidence import FAIL, CheckError, SIGNAL_TEXT, application_signal
+from .evidence import FAIL, SIGNAL_TEXT, CheckError, application_signal
 
 
 class Immich:

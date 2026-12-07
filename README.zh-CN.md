@@ -5,10 +5,6 @@ UpgradeRehearsal 把 Immich 备份还原到隔离的 Docker Compose 项目里，
 [English](README.md) · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
 
 ```sh
-# 发布到 PyPI 后可一行直接试用
-uvx --from upgrade-rehearsal upgrade-rehearsal demo
-
-# 或从源码安装
 python -m pip install -e '.[test]'
 upgrade-rehearsal demo
 ```
@@ -91,6 +87,20 @@ python -m pytest -q -m docker
 ```
 
 GitHub Actions 默认在 Python 3.11、3.12 和 3.13 上运行 `ruff` 静态检查和不依赖 Docker 的测试。工作流的手动触发还会在 Linux x86_64 上跑真实容器的集成测试，并上传已脱敏的报告。
+
+## 发布到 PyPI
+
+`.github/workflows/publish.yml` 采用手动触发（`workflow_dispatch`），防止误操作直接向公共 PyPI 发包。首次发布前需完成：
+
+1. 确认 `upgrade-rehearsal` 包名在 PyPI 上可用或已归属当前账号。
+2. 在 GitHub 仓库设置中创建名为 `pypi` 的 Environment。
+3. 在 PyPI 登记 `.github/workflows/publish.yml` 与 `pypi` Environment 的 OIDC Trusted Publisher。
+
+发布到 PyPI 后，也可免克隆直接运行：
+
+```sh
+uvx --from upgrade-rehearsal upgrade-rehearsal demo
+```
 
 ## 许可
 

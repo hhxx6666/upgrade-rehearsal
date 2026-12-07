@@ -1,12 +1,11 @@
-from dataclasses import asdict
-from importlib.resources import files
 import json
 import os
+from dataclasses import asdict
+from importlib.resources import files
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from .spec import DOCS, SUPPORTED_PATHS
-
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 
@@ -76,6 +75,6 @@ def analyze_failure(report, path, candidates, respond, *, supported_paths=SUPPOR
         return {"mode": "GPT", "diagnosis": DIAGNOSES[diagnosis], "failure_stage": failure.name,
                 "evidence_ids": list(dict.fromkeys(ids)), "documentation_links": list(dict.fromkeys(links)),
                 "next_path": next_path}
-    except Exception:
+    except Exception:  # noqa: BLE001 - fall back safely without leaking model errors
         return {"mode": "GPT fallback", "diagnosis": "The model was unavailable or its response failed validation",
                 "failure_stage": failure.name, "evidence_ids": [failure.evidence_id], "next_path": None}

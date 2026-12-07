@@ -1,12 +1,11 @@
-from dataclasses import asdict, dataclass, field
 import json
-from pathlib import Path
 import re
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import monotonic
 
 from .spec import DOCS
-
 
 PASS = "passed"
 FAIL = "check failed"
@@ -201,9 +200,16 @@ class Report:
                 next_path = " → ".join(item.get("next_path") or [])
                 lines.append(f"- **{item['mode']}** — {item['diagnosis']}. "
                              f"{item.get('failure_stage', '')} {ids}. {next_path} {links}".rstrip())
-        lines.extend(["", "## Scope", "", "Passed rows identify the operations actually verified. "
-                      "Asset checks cover the requested assets and versions. "
-                      "Machine learning, external libraries, background jobs and production traffic are outside scope."])
+        lines.extend([
+            "",
+            "## Scope",
+            "",
+            (
+                "Passed rows identify the operations actually verified. "
+                "Asset checks cover the requested assets and versions. "
+                "Machine learning, external libraries, background jobs and production traffic are outside scope."
+            ),
+        ])
         return "\n".join(lines) + "\n"
 
     def write(self, output: Path) -> None:

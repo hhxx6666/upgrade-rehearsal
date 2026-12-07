@@ -1,9 +1,9 @@
 """This module runs inside the isolated probe container with input over stdin."""
 
-from base64 import b64decode
-from hashlib import sha256
 import json
 import sys
+from base64 import b64decode
+from hashlib import sha256
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -66,5 +66,5 @@ if __name__ == "__main__":
         print(json.dumps(execute(json.load(sys.stdin))))
     except HTTPError as exc:
         print(json.dumps({"status": exc.code}))
-    except Exception:
+    except Exception:  # noqa: BLE001 - probe always returns structured JSON status
         print(json.dumps({"status": 0}))

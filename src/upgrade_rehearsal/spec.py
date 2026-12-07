@@ -1,13 +1,12 @@
-from dataclasses import dataclass, field
-from importlib.resources import files
 import json
 import os
-from pathlib import Path
 import re
+from dataclasses import dataclass, field
+from importlib.resources import files
+from pathlib import Path
 from uuid import UUID
 
 import yaml
-
 
 IMAGE_REF_RE = re.compile(r"^[A-Za-z0-9._/-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$")
 VERSION_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$")

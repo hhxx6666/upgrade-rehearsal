@@ -1,12 +1,12 @@
 import json
-from pathlib import Path
 import tarfile
+from pathlib import Path
 
 import pytest
 
-from upgrade_rehearsal.docker import Command
 from upgrade_rehearsal.cli import main
-from upgrade_rehearsal.evidence import FAIL, PASS, UNKNOWN, CheckError, Report, SIGNAL_TEXT
+from upgrade_rehearsal.docker import Command
+from upgrade_rehearsal.evidence import FAIL, PASS, SIGNAL_TEXT, UNKNOWN, CheckError, Report
 from upgrade_rehearsal.executor import classify, export_backup, run_path, run_rehearsals
 from upgrade_rehearsal.immich import Immich
 from upgrade_rehearsal.spec import DIRECT, SOURCE, STAGED, TARGET, Asset, Backup, Config, Login, Timeouts

@@ -1,7 +1,7 @@
 import pytest
 
 from upgrade_rehearsal.docker import PROJECT_LABEL, Command, Project, preflight
-from upgrade_rehearsal.evidence import CheckError, UNKNOWN
+from upgrade_rehearsal.evidence import UNKNOWN, CheckError
 from upgrade_rehearsal.spec import SOURCE, TARGET, Timeouts
 
 

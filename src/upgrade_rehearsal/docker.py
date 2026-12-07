@@ -1,17 +1,18 @@
-from dataclasses import dataclass
-from importlib.resources import files
 import os
-from pathlib import Path
 import re
 import subprocess
+from dataclasses import dataclass
+from importlib.resources import files
+from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
 
 from .evidence import CheckError
 from .spec import (
-    DEFAULT_REGISTRY, SOURCE, ReleaseRegistry,
+    DEFAULT_REGISTRY,
+    SOURCE,
+    ReleaseRegistry,
 )
-
 
 PROJECT_LABEL = "io.upgrade-rehearsal.project"
 DOCKER_ENV = {"PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "PATHEXT", "HOME", "USERPROFILE",
@@ -190,7 +191,7 @@ class Project:
         filters = ("--filter", f"label=com.docker.compose.project={self.name}",
                    "--filter", f"label={PROJECT_LABEL}={self.name}")
         for resource, listing, remove in (("container", "-aq", ("-f",)), ("network", "-q", ()), ("volume", "-q", ())):
-            def listing_ids():
+            def listing_ids(resource=resource, listing=listing):
                 result = invoke(["docker", resource, "ls", listing, *filters], env=self.env,
                                 timeout=remaining(deadline))
                 values = result.stdout.decode("ascii", errors="replace").split()
