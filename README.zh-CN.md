@@ -1,10 +1,14 @@
-# UpgradeRehearsal v0.2
+# UpgradeRehearsal
 
 UpgradeRehearsal 把 Immich 备份还原到隔离的 Docker Compose 项目里，演练版本升级，并通过已认证的 API 按 SHA-256 校验原始照片。
 
-[English](README.md) · [变更记录](CHANGELOG.md) · MIT
+[English](README.md) · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
 
 ```sh
+# 发布到 PyPI 后可一行直接试用
+uvx --from upgrade-rehearsal upgrade-rehearsal demo
+
+# 或从源码安装
 python -m pip install -e '.[test]'
 upgrade-rehearsal demo
 ```
@@ -26,7 +30,7 @@ upgrade-rehearsal demo
 | 中间 | `v1.132.3` | `tensorchord/pgvecto-rs:pg14-v0.2.0` | `valkey/valkey:8-bookworm` |
 | 目标 | `v1.137.0` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` | `valkey/valkey:8-bookworm` |
 
-适配器按 digest 锁定每一个镜像，使用 `ghcr.io/immich-app/immich-server` 以及各发版资产里的 PostgreSQL 和缓存 digest。网络探测使用 `docker.io/library/python:3.12.11-alpine3.22`。切到目标版本时，它用该发版的镜像重启 PostgreSQL，挂载的是同一个仅供演练使用的 PostgreSQL 14 数据卷。媒体挂载点保持在 `/usr/src/app/upload`，目标版本仍然支持这个位置。[v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.137.0 发版说明](https://github.com/immich-app/immich/releases/tag/v1.137.0)
+适配器在内置版本注册表（`src/upgrade_rehearsal/registry.yaml`）中按 digest 锁定每一个镜像。如需演练更新的或自定义的 Immich 升级路径，可在 `rehearsal.yaml` 中指定 `registry:` 或通过 `--registry path/to/registry.yaml` 传入外部 YAML/JSON 注册表（参考 [examples/custom-registry.yaml](examples/custom-registry.yaml)），所有镜像仍须按 `@sha256` 锁定。它使用 `ghcr.io/immich-app/immich-server` 以及各发版资产里的 PostgreSQL 和缓存 digest。网络探测使用 `docker.io/library/python:3.12.11-alpine3.22`。切到目标版本时，它用该发版的镜像重启 PostgreSQL，挂载的是同一个仅供演练使用的 PostgreSQL 14 数据卷。媒体挂载点保持在 `/usr/src/app/upload`，目标版本仍然支持这个位置。[v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.137.0 发版说明](https://github.com/immich-app/immich/releases/tag/v1.137.0)
 
 适配器调用各发版对应的 `/api/server/ping`、`/api/server/version`、`/api/auth/login`、`/api/assets/{id}` 和 `/api/assets/{id}/original` 接口。seed 命令另外使用 `/api/auth/admin-sign-up` 和 multipart 的 `/api/assets`。[v1.131.3 API](https://github.com/immich-app/immich/blob/v1.131.3/open-api/immich-openapi-specs.json) · [v1.132.3 API](https://github.com/immich-app/immich/blob/v1.132.3/open-api/immich-openapi-specs.json) · [v1.137.0 API](https://github.com/immich-app/immich/blob/v1.137.0/open-api/immich-openapi-specs.json)
 
@@ -75,7 +79,7 @@ CLI 默认把 `report.md` 和 `report.json` 写到 `rehearsal-output`。报告�
 
 使用自有备份时，预检会打开每个普通媒体文件并检查转储文件的签名。每次还原前，使用固定源镜像的 `pg_restore --list` 验证归档目录可读，且包含 Immich 资产表的数据项。归档数据本身仍由事务还原验证。报告记录还原后的数据库资产行数，并与每个版本启动后的数量比较。行数变化会判定该路径失败。行数覆盖整张资产表，API 可读性和原图哈希仅校验配置选中的资产。
 
-证据来自白名单内的应用日志、API 返回结果和命令状态。报告使用 `asset-1` 这类资产代号，不写入 dump 内容、源路径、原始日志、照片字节、UUID、哈希或凭据。要启用 GPT 分析，加上 `--gpt-model MODEL` 并设置 `OPENAI_API_KEY`。模型拿到的也是同一份已脱敏证据、各阶段结果、官方文档索引和尚未尝试的配置路径。它的结构化回答需要引用证据，可以为一条允许的剩余路径排定优先级。每条路径都用原始备份和新的项目重跑，结论由执行器的检查决定。内置分析不需要 GPT 服务。
+证据来自白名单内的应用日志、API 返回结果和命令状态。报告使用 `asset-1` 这类资产代号，不写入 dump 内容、源路径、原始日志、照片字节、UUID、哈希或凭据。要启用 GPT 分析，加上 `--gpt-model MODEL` 并设置 `OPENAI_API_KEY`（如需通过企业网关、代理或兼容 Responses API 的本地服务调用，可同时设置 `OPENAI_BASE_URL`，默认为 `https://api.openai.com/v1`）。模型拿到的也是同一份已脱敏证据、各阶段结果、官方文档索引和尚未尝试的配置路径。它的结构化回答需要引用证据，可以为一条允许的剩余路径排定优先级。每条路径都用原始备份和新的项目重跑，结论由执行器的检查决定。内置分析不需要 GPT 服务。
 
 演练覆盖应用启动与迁移、API 就绪与版本、认证、资产元数据，以及指定资产原始文件的完整性。它不涉及生产流量、外部库、后台任务、机器学习、移动端客户端，也不做回滚。收到停止信号时可以清理；进程或守护进程被强行终止时，可能还需要手动清理临时项目。
 
@@ -86,7 +90,7 @@ python -m pytest -q -m 'not docker'
 python -m pytest -q -m docker
 ```
 
-GitHub Actions 默认在 Python 3.11 和 3.12 上运行不依赖 Docker 的测试。工作流的手动触发还会在 Linux x86_64 上跑真实容器的集成测试，并上传已脱敏的报告。
+GitHub Actions 默认在 Python 3.11、3.12 和 3.13 上运行 `ruff` 静态检查和不依赖 Docker 的测试。工作流的手动触发还会在 Linux x86_64 上跑真实容器的集成测试，并上传已脱敏的报告。
 
 ## 许可
 

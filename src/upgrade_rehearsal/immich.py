@@ -38,13 +38,19 @@ class Immich:
 
     def migration(self):
         version = self.project.version
+        registry = getattr(self.project, "registry", None)
+        invalid_signals = registry.invalid_upgrade_path_signals if registry is not None else None
 
         def check(left):
             logs = self.project.compose("logs", "--no-color", "--no-log-prefix", "--tail", "200", "immich",
                                         timeout=left)
             if logs.code:
                 raise CheckError("migration-log-unavailable", "Compose could not read the Immich bootstrap log.")
-            signal = application_signal((logs.stdout + b"\n" + logs.stderr).decode(errors="replace"), version)
+            signal = application_signal(
+                (logs.stdout + b"\n" + logs.stderr).decode(errors="replace"),
+                version,
+                invalid_signals=invalid_signals,
+            )
             if signal in {"invalid-upgrade-path", "migration-failed"}:
                 raise CheckError(signal, SIGNAL_TEXT[signal], FAIL)
             if signal == "application-listening":
@@ -53,8 +59,12 @@ class Immich:
             if states.code == 0 and states.stdout.strip():
                 # Docker can report a stopped container before the log stream has flushed.
                 stopped_logs = self.project.compose("logs", "--no-color", "--no-log-prefix", "--tail", "200", "immich",
-                                                   timeout=left)
-                signal = application_signal((stopped_logs.stdout + b"\n" + stopped_logs.stderr).decode(errors="replace"), version)
+                                                    timeout=left)
+                signal = application_signal(
+                    (stopped_logs.stdout + b"\n" + stopped_logs.stderr).decode(errors="replace"),
+                    version,
+                    invalid_signals=invalid_signals,
+                )
                 if signal in {"invalid-upgrade-path", "migration-failed"}:
                     raise CheckError(signal, SIGNAL_TEXT[signal], FAIL)
                 raise CheckError("application-exited", "Immich exited during bootstrap without a recognized migration error.")

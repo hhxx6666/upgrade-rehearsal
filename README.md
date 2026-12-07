@@ -1,10 +1,14 @@
-# UpgradeRehearsal v0.2
+# UpgradeRehearsal
 
 UpgradeRehearsal restores an Immich backup in isolated Docker Compose projects, rehearses version upgrades, and verifies original photos by SHA-256 through the authenticated API.
 
-[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · MIT
+[简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
 ```sh
+# One-line trial via uvx or pipx (once published to PyPI)
+uvx --from upgrade-rehearsal upgrade-rehearsal demo
+
+# Or install from source
 python -m pip install -e '.[test]'
 upgrade-rehearsal demo
 ```
@@ -26,7 +30,7 @@ The Docker integration run on commit `a7d4336` restored a synthetic backup with 
 | Intermediate | `v1.132.3` | `tensorchord/pgvecto-rs:pg14-v0.2.0` | `valkey/valkey:8-bookworm` |
 | Target | `v1.137.0` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` | `valkey/valkey:8-bookworm` |
 
-The adapter pins every image by digest. It uses `ghcr.io/immich-app/immich-server` and the PostgreSQL and cache digests from each release asset. The network probe uses `docker.io/library/python:3.12.11-alpine3.22`. At the target transition it restarts PostgreSQL with the release image against the same rehearsal-only PostgreSQL 14 volume. It keeps the source media mount at `/usr/src/app/upload`, a location the target release still supports. [v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.137.0 release notes](https://github.com/immich-app/immich/releases/tag/v1.137.0)
+The adapter pins every image by digest in the bundled release registry (`src/upgrade_rehearsal/registry.yaml`). To rehearse newer or custom Immich upgrade paths without modifying source code, supply an external YAML or JSON registry via `registry:` in `rehearsal.yaml` or `--registry path/to/registry.yaml` (see [examples/custom-registry.yaml](examples/custom-registry.yaml)). Every custom image must still be pinned by `@sha256` digest. It uses `ghcr.io/immich-app/immich-server` and the PostgreSQL and cache digests from each release asset. The network probe uses `docker.io/library/python:3.12.11-alpine3.22`. At the target transition it restarts PostgreSQL with the release image against the same rehearsal-only PostgreSQL 14 volume. It keeps the source media mount at `/usr/src/app/upload`, a location the target release still supports. [v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.137.0 release notes](https://github.com/immich-app/immich/releases/tag/v1.137.0)
 
 The adapter calls the release-specific `/api/server/ping`, `/api/server/version`, `/api/auth/login`, `/api/assets/{id}` and `/api/assets/{id}/original` endpoints. The seed command also uses `/api/auth/admin-sign-up` and multipart `/api/assets`. [v1.131.3 API](https://github.com/immich-app/immich/blob/v1.131.3/open-api/immich-openapi-specs.json) · [v1.132.3 API](https://github.com/immich-app/immich/blob/v1.132.3/open-api/immich-openapi-specs.json) · [v1.137.0 API](https://github.com/immich-app/immich/blob/v1.137.0/open-api/immich-openapi-specs.json)
 
@@ -71,7 +75,7 @@ upgrade-rehearsal run --config rehearsal.yaml
 
 The CLI writes `report.md` and `report.json` to `rehearsal-output` by default. Reports record the version path, check timings, first failed check, evidence IDs, final original-file checks and verified scope. Each path has an independent temporary directory, internal Compose network, PostgreSQL volume and media volume. The source backup is read from the host and streamed into the rehearsal project. There are no published ports. HTTP checks run from the probe container. The executor uses the project's Compose identity and labels to verify container, volume and network cleanup after completion or a handled interruption. The Docker daemon may cache pulled images.
 
-Evidence is derived from allowlisted application log messages, API outcomes and command statuses. Reports use asset labels such as `asset-1` and omit dump contents, source paths, raw logs, photo bytes, UUIDs, hashes and credentials. To enable GPT analysis, add `--gpt-model MODEL` and set `OPENAI_API_KEY`. The model receives the same sanitized evidence, stage results, the official documentation index and the untried configured paths. Its structured response cites evidence and can prioritize a permitted remaining path. Each path reuses the original backup with a new project. Executor checks determine verdicts. Built-in analysis runs without the GPT service.
+Evidence is derived from allowlisted application log messages, API outcomes and command statuses. Reports use asset labels such as `asset-1` and omit dump contents, source paths, raw logs, photo bytes, UUIDs, hashes and credentials. To enable GPT analysis, add `--gpt-model MODEL` and set `OPENAI_API_KEY` (and optionally `OPENAI_BASE_URL`, defaulting to `https://api.openai.com/v1`, for a gateway or OpenAI-compatible Responses API endpoint). The model receives the same sanitized evidence, stage results, the official documentation index and the untried configured paths. Its structured response cites evidence and can prioritize a permitted remaining path. Each path reuses the original backup with a new project. Executor checks determine verdicts. Built-in analysis runs without the GPT service.
 
 The rehearsal covers application bootstrap and migration, API readiness and version, authentication, asset metadata, and original-file integrity for the configured assets. It does not exercise production traffic, external libraries, background jobs, machine learning, mobile clients or a rollback. Stop signals permit cleanup while abrupt process or daemon termination may require manual cleanup of the temporary project.
 
@@ -86,4 +90,4 @@ python -m pytest -q -m 'not docker'
 python -m pytest -q -m docker
 ```
 
-GitHub Actions runs the Docker-free tests on Python 3.11 and 3.12 by default. The workflow's manual dispatch also runs the real-container integration test on Linux x86_64 and uploads the sanitized reports.
+GitHub Actions runs `ruff` static checks and the Docker-free tests on Python 3.11, 3.12 and 3.13 by default. The workflow's manual dispatch also runs the real-container integration test on Linux x86_64 and uploads the sanitized reports.

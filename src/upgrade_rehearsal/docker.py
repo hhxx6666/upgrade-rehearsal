@@ -8,17 +8,21 @@ from time import monotonic, sleep
 from uuid import uuid4
 
 from .evidence import CheckError
-from .spec import BRIDGE, PG_VECTORCHORD, PG_VECTORS, REDIS, SOURCE, TARGET, TARGET_VALKEY, VALKEY
+from .spec import (
+    DEFAULT_REGISTRY, SOURCE, ReleaseRegistry,
+)
 
 
 PROJECT_LABEL = "io.upgrade-rehearsal.project"
 DOCKER_ENV = {"PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "PATHEXT", "HOME", "USERPROFILE",
               "TEMP", "TMP", "XDG_RUNTIME_DIR", "DOCKER_CONFIG", "SSH_AUTH_SOCK"}
-IMAGES = {SOURCE: (PG_VECTORS, REDIS), BRIDGE: (PG_VECTORS, VALKEY), TARGET: (PG_VECTORCHORD, TARGET_VALKEY)}
+IMAGES = {
+    version: (release.database_image, release.cache_image)
+    for version, release in DEFAULT_REGISTRY.releases.items()
+}
 SERVER_DIGESTS = {
-    SOURCE: "7e5b6729b12b5e5cc5d98bcc6f7c27f723fabae4ee77696855808ebd5200bbf8",
-    BRIDGE: "6680d88486251b0264a78a1934fe82eef875555aa6d84d703a0980328a5d5c31",
-    TARGET: "dd81bc99d0243bc0a7e89478fdbb30e55399f2e25d694f7f0c34a041d89a3297",
+    version: release.server_image.rsplit("@sha256:", 1)[1]
+    for version, release in DEFAULT_REGISTRY.releases.items()
 }
 
 
@@ -79,14 +83,17 @@ def wait_for(timeout, check, code, message):
 
 
 class Project:
-    def __init__(self, work: Path, timeouts):
+    def __init__(self, work: Path, timeouts, *, registry: ReleaseRegistry = DEFAULT_REGISTRY,
+                 source_version: str | None = None):
         self.name = "upgrade-rehearsal-" + uuid4().hex
         self.work = work
         self.timeouts = timeouts
+        self.registry = registry
+        self.source_version = source_version or next(iter(registry.releases), SOURCE)
         self.env = docker_env()
         self.env.update(UR_PROJECT=self.name, UR_DB_PASSWORD=uuid4().hex)
         self.begun = False
-        self.version = SOURCE
+        self.version = self.source_version
         self.work.joinpath("compose.yaml").write_bytes(files(__package__).joinpath("compose.yaml").read_bytes())
         self.env_file = self.work / "compose.env"
         self.env_file.touch()
@@ -103,14 +110,18 @@ class Project:
 """, encoding="utf-8")
 
     def compose(self, *args, timeout, **io):
-        database, redis = IMAGES[self.version]
-        server = f"ghcr.io/immich-app/immich-server:{self.version}@sha256:{SERVER_DIGESTS[self.version]}"
-        env = dict(self.env, UR_SERVER=server, UR_DATABASE=database, UR_REDIS=redis)
+        release = self.registry.releases[self.version]
+        env = dict(
+            self.env,
+            UR_SERVER=release.server_image,
+            UR_DATABASE=release.database_image,
+            UR_REDIS=release.cache_image,
+        )
         arguments = ["docker", "compose", "--project-name", self.name, "--project-directory", str(self.work),
                      "--env-file", str(self.env_file), "-f", str(self.work / "compose.yaml")]
-        # The target image declares /data as a volume. Keep the restored legacy mount as the
-        # active location and cover the unused /data with tmpfs to avoid an anonymous volume.
-        overlay = "target.yaml" if self.version == TARGET else "legacy.yaml"
+        # Target images declaring /data as a volume keep the restored legacy mount active and
+        # cover the unused /data with tmpfs to avoid an anonymous volume.
+        overlay = "target.yaml" if release.overlay == "target" else "legacy.yaml"
         arguments.extend(("-f", str(self.work / overlay)))
         return invoke([*arguments, *args], cwd=self.work, env=env, timeout=timeout, **io)
 
@@ -135,7 +146,7 @@ class Project:
         self.begun = True
         deadline = monotonic() + self.timeouts.startup
         try:
-            if self.version != SOURCE:
+            if self.version != self.source_version:
                 stopped = self.compose("stop", "-t", "15", "immich", timeout=remaining(deadline))
                 if stopped.code:
                     raise CheckError("runtime-stop-failed", "Compose could not stop the preceding Immich server.")

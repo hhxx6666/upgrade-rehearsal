@@ -1,0 +1,26 @@
+# Example custom release registry for rehearsing additional Immich upgrade paths.
+# Replace every @sha256:<64-hex> digest with the verified manifest digest from the official
+# Immich release docker-compose.yml before running `upgrade-rehearsal run --registry ...`.
+schema_version: 1
+docs:
+  typeorm: https://docs.immich.app/errors/#typeorm-upgrade
+  backup: https://docs.immich.app/administration/backup-and-restore/
+releases:
+  v1.137.0:
+    server_image: ghcr.io/immich-app/immich-server:v1.137.0@sha256:dd81bc99d0243bc0a7e89478fdbb30e55399f2e25d694f7f0c34a041d89a3297
+    database_image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:32324a2f41df5de9efe1af166b7008c3f55646f8d0e00d9550c16c9822366b4a
+    cache_image: docker.io/valkey/valkey:8-bookworm@sha256:facc1d2c3462975c34e10fccb167bfa92b0e0dbd992fc282c29a61c3243afb11
+    overlay: target
+    asset_table: asset
+  v1.140.0:
+    server_image: ghcr.io/immich-app/immich-server:v1.140.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    database_image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:32324a2f41df5de9efe1af166b7008c3f55646f8d0e00d9550c16c9822366b4a
+    cache_image: docker.io/valkey/valkey:8-bookworm@sha256:facc1d2c3462975c34e10fccb167bfa92b0e0dbd992fc282c29a61c3243afb11
+    overlay: target
+    asset_table: asset
+paths:
+  - [v1.137.0, v1.140.0]
+migration_signals:
+  invalid_upgrade_path:
+    - "Migrations failed: Error: Invalid upgrade path"
+    - "Migrations failed: Error: Invalid upgrade path. For more information, see https://immich.app/errors#typeorm-upgrade"

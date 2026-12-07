@@ -1,0 +1,32 @@
+name: New Immich Upgrade Path / Backup Issue
+description: Request a new Immich release path in the registry or report a backup/rehearsal compatibility issue
+title: "[Path]: "
+labels: ["upgrade-path"]
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Source, intermediate (optional), and target Immich versions
+      placeholder: e.g. v1.137.0 -> v1.140.0
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Docker Compose & PostgreSQL versions
+      placeholder: e.g. Docker Compose v2.34, PostgreSQL 14 (vectorchord 0.4.3)
+    validations:
+      required: true
+  - type: textarea
+    id: compose_links
+    attributes:
+      label: Official Immich release links / pinned digests
+      description: Link to the official release tags or docker-compose.yml files (or paste your custom registry YAML).
+      render: yaml
+  - type: textarea
+    id: details
+    attributes:
+      label: Sanitized report or error details
+      description: Paste sanitized output from report.md / report.json (do not include credentials, raw dumps, or personal paths).
+    validations:
+      required: true

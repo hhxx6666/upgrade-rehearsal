@@ -8,10 +8,12 @@ from time import monotonic
 
 from .docker import remaining
 from .evidence import CheckError
-from .spec import BRIDGE, SOURCE, TARGET
+from .spec import DEFAULT_REGISTRY
 
 
-ASSET_TABLES = {SOURCE: "assets", BRIDGE: "assets", TARGET: "asset"}
+ASSET_TABLES = {
+    version: release.asset_table for version, release in DEFAULT_REGISTRY.releases.items()
+}
 
 
 def regular_kind(path: Path):
@@ -100,7 +102,10 @@ def copy_media(project, root):
     return "media-copied", "The source media was read into a separate project volume."
 
 
-def inspect_database_archive(project, dump):
+def inspect_database_archive(project, dump, *, source_version=None):
+    registry = getattr(project, "registry", DEFAULT_REGISTRY)
+    version = source_version or getattr(project, "source_version", None) or getattr(project, "version", None)
+    table = registry.releases[version].asset_table if version in registry.releases else "assets"
     try:
         with dump.open("rb") as stream:
             result = project.compose("exec", "-T", "database", "pg_restore", "--list", "--format=custom",
@@ -111,14 +116,15 @@ def inspect_database_archive(project, dump):
         if exc.code != "command-timeout":
             raise
         raise CheckError("archive-preflight-timeout", "Reading the archive table of contents timed out.") from exc
-    if result.code or not re.search(rb"^\s*\d+;\s+\d+\s+\d+\s+TABLE DATA public assets(?:\s|$)",
-                                    result.stdout, re.MULTILINE):
-        raise CheckError("archive-incompatible", "The source pg_restore could not list a public.assets data entry.")
+    pattern = rf"^\s*\d+;\s+\d+\s+\d+\s+TABLE DATA public {re.escape(table)}(?:\s|$)".encode("ascii")
+    if result.code or not re.search(pattern, result.stdout, re.MULTILINE):
+        raise CheckError("archive-incompatible", f"The source pg_restore could not list a public.{table} data entry.")
     return "archive-readable", "The source pg_restore listed the archive and found the expected asset data entry."
 
 
 def asset_row_count(project, version):
-    table = ASSET_TABLES[version]
+    registry = getattr(project, "registry", DEFAULT_REGISTRY)
+    table = registry.releases[version].asset_table if version in registry.releases else ASSET_TABLES[version]
     try:
         result = project.compose("exec", "-T", "database", "psql", "--no-psqlrc", "--quiet",
                                  "--tuples-only", "--no-align", "--set=ON_ERROR_STOP=1",

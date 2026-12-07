@@ -11,6 +11,12 @@ requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["PyYAML>=6,<7"]
 
+[project.urls]
+Homepage = "https://github.com/hhxx6666/upgrade-rehearsal"
+Repository = "https://github.com/hhxx6666/upgrade-rehearsal"
+Issues = "https://github.com/hhxx6666/upgrade-rehearsal/issues"
+Changelog = "https://github.com/hhxx6666/upgrade-rehearsal/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 test = ["pytest>=8"]
 
@@ -18,8 +24,12 @@ test = ["pytest>=8"]
 upgrade-rehearsal = "upgrade_rehearsal.cli:main"
 
 [tool.setuptools.package-data]
-upgrade_rehearsal = ["compose.yaml", "agent_prompt.txt", "sample.mp4"]
+upgrade_rehearsal = ["compose.yaml", "agent_prompt.txt", "sample.mp4", "registry.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["docker: requires a Linux/amd64 Docker Engine and Docker Compose v2"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120

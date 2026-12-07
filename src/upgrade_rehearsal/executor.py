@@ -62,14 +62,18 @@ def verify(report, stages, api, backup, version):
 
 
 def run_path(report, config, versions, *, project_factory=Project, api_factory=Immich):
-    path = PathResult("Path A" if versions == DIRECT else "Path B", versions,
-                      assets_requested=len(config.backup.assets))
+    source = versions[0]
+    label = "Path A" if len(versions) == 2 else "Path B"
+    path = PathResult(label, versions, assets_requested=len(config.backup.assets))
     report.paths.append(path)
     try:
         with TemporaryDirectory(prefix="upgrade-rehearsal-") as temporary:
             step = report.step
             stages = path.stages
-            project = project_factory(Path(temporary), config.timeouts)
+            if project_factory is Project:
+                project = Project(Path(temporary), config.timeouts, registry=config.registry, source_version=source)
+            else:
+                project = project_factory(Path(temporary), config.timeouts)
             api = api_factory(project)
 
             def check_count(version):
@@ -81,19 +85,21 @@ def run_path(report, config, versions, *, project_factory=Project, api_factory=I
                 return "asset-count-matched", f"Database asset row count matched the restore baseline ({count})."
 
             def restored_count():
-                path.restored_asset_rows = asset_row_count(project, SOURCE)
+                path.restored_asset_rows = asset_row_count(project, source)
                 return "asset-count-baseline", f"The restored database contains {path.restored_asset_rows} asset rows."
 
             with cleanup_on_exit(report, stages, project):
-                step(stages, "image pull", lambda: project.pull(SOURCE), version=SOURCE)
-                step(stages, "dependencies", project.dependencies, version=SOURCE)
-                step(stages, "archive preflight", lambda: inspect_database_archive(project, config.backup.dump), version=SOURCE)
-                step(stages, "restore database", lambda: restore_database(project, config.backup.dump), version=SOURCE)
-                step(stages, "restored asset rows", restored_count, version=SOURCE)
-                step(stages, "copy media", lambda: copy_media(project, config.backup.media), version=SOURCE)
-                start_application(report, stages, project, api, SOURCE)
-                step(stages, "database asset rows", lambda: check_count(SOURCE), version=SOURCE)
-                verify(report, stages, api, config.backup, SOURCE)
+                step(stages, "image pull", lambda: project.pull(source), version=source)
+                step(stages, "dependencies", project.dependencies, version=source)
+                step(stages, "archive preflight",
+                     lambda: inspect_database_archive(project, config.backup.dump, source_version=source),
+                     version=source)
+                step(stages, "restore database", lambda: restore_database(project, config.backup.dump), version=source)
+                step(stages, "restored asset rows", restored_count, version=source)
+                step(stages, "copy media", lambda: copy_media(project, config.backup.media), version=source)
+                start_application(report, stages, project, api, source)
+                step(stages, "database asset rows", lambda: check_count(source), version=source)
+                verify(report, stages, api, config.backup, source)
                 for version in versions[1:]:
                     boot(report, stages, project, api, version)
                     step(stages, "database asset rows", lambda: check_count(version), version=version)

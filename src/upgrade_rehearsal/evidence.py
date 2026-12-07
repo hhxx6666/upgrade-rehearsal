@@ -20,15 +20,16 @@ APP_LOG = re.compile(r"\[(?:Nest|Immich)\].*?\b(?:ERROR|LOG|DEBUG)\s+\[[^\]\r\n]
 MIGRATION_ERROR = re.compile(r"(?:Kysely migrations|Migrations) failed:")
 
 
-def application_signal(logs: str, version: str) -> str | None:
+def application_signal(logs: str, version: str, *, invalid_signals: tuple[str, ...] | None = None) -> str | None:
     """Extract fixed signals from application logs without retaining untrusted text."""
+    known_invalid = set(invalid_signals) if invalid_signals is not None else {INVALID_PATH, INVALID_PATH_V137}
     signals = set()
     for line in ANSI.sub("", logs).splitlines():
         match = APP_LOG.search(line)
         if not match:
             continue
         message = match[1]
-        if message.strip() in {INVALID_PATH, INVALID_PATH_V137}:
+        if message.strip() in known_invalid:
             signals.add("invalid-upgrade-path")
         elif MIGRATION_ERROR.match(message):
             signals.add("migration-failed")

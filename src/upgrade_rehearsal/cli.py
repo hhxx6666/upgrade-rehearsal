@@ -24,6 +24,8 @@ def parser():
     for subcommand in (demo, run):
         subcommand.add_argument("--gpt-model", metavar="MODEL", help="opt in to GPT analysis via OPENAI_API_KEY")
     run.add_argument("--config", type=Path, required=True)
+    run.add_argument("--registry", type=Path, default=None,
+                     help="optional YAML/JSON release registry overriding built-in Immich versions and paths")
     seed.add_argument("--output", type=Path, default=Path("sample-backup"))
     return cli
 
@@ -35,8 +37,8 @@ def config_check(action):
         raise CheckError("configuration-invalid", "Configuration, credentials or output locations are invalid.") from exc
 
 
-def checked_config(config_path, report_dir):
-    config = load_config(config_path)
+def checked_config(config_path, report_dir, *, registry_path=None):
+    config = load_config(config_path, registry_path=registry_path)
     output = report_dir.resolve()
     media = config.backup.media.resolve()
     protected = {config_path.resolve(), config.backup.dump.resolve()}
@@ -78,7 +80,7 @@ def run_cli(args, report):
     if args.mode == "run":
         def validate_config():
             nonlocal config
-            config = config_check(lambda: checked_config(args.config, args.report_dir))
+            config = config_check(lambda: checked_config(args.config, args.report_dir, registry_path=args.registry))
             return "configuration-valid", "The configuration lists only supported upgrade paths and valid asset selectors."
 
         report.step(report.setup, "configuration", validate_config)
@@ -92,7 +94,17 @@ def run_cli(args, report):
         return
     model = None
     if args.gpt_model and (key := os.environ.get("OPENAI_API_KEY")):
-        model = partial(analyze_failure, respond=partial(gpt_response, key, args.gpt_model))
+        base_url = os.environ.get("OPENAI_BASE_URL")
+        active_registry = config.registry if config is not None else None
+        extra = (
+            {"supported_paths": active_registry.paths, "docs": active_registry.docs}
+            if active_registry is not None else {}
+        )
+        model = partial(
+            analyze_failure,
+            respond=partial(gpt_response, key, args.gpt_model, base_url=base_url),
+            **extra,
+        )
     elif args.gpt_model:
         report.analysis.append({"mode": "GPT fallback", "diagnosis": "OPENAI_API_KEY was absent. Built-in analysis used"})
     if args.mode == "demo":

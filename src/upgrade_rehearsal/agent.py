@@ -1,9 +1,14 @@
 from dataclasses import asdict
 from importlib.resources import files
 import json
+import os
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from .spec import DOCS, SUPPORTED_PATHS
+
+
+DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 
 
 DIAGNOSES = {
@@ -24,11 +29,20 @@ SCHEMA = {
 }
 
 
-def gpt_response(api_key, model, prompt, message):
+def openai_responses_url(base_url: str | None = None) -> str:
+    raw = (base_url if base_url is not None else os.environ.get("OPENAI_BASE_URL", "")).strip()
+    base = (raw or DEFAULT_OPENAI_BASE_URL).rstrip("/")
+    parsed = urlsplit(base)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("OPENAI_BASE_URL must be an http or https URL")
+    return f"{base}/responses"
+
+
+def gpt_response(api_key, model, prompt, message, *, base_url=None):
     body = {"model": model, "instructions": prompt, "input": json.dumps(message), "store": False,
             "max_output_tokens": 1000,
             "text": {"format": {"type": "json_schema", "name": "rehearsal_analysis", "strict": True, "schema": SCHEMA}}}
-    request = Request("https://api.openai.com/v1/responses", data=json.dumps(body).encode(),
+    request = Request(openai_responses_url(base_url), data=json.dumps(body).encode(),
                       headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"})
     with urlopen(request, timeout=45) as response:
         payload = json.load(response)
@@ -37,12 +51,12 @@ def gpt_response(api_key, model, prompt, message):
     return json.loads("".join(texts))
 
 
-def analyze_failure(report, path, candidates, respond):
+def analyze_failure(report, path, candidates, respond, *, supported_paths=SUPPORTED_PATHS, docs=DOCS):
     failure = path.first_failure
     evidence = [report.evidence_for(stage) for stage in path.stages]
-    allowed = tuple(candidate for candidate in candidates if candidate in SUPPORTED_PATHS and candidate != path.versions)
+    allowed = tuple(candidate for candidate in candidates if candidate in supported_paths and candidate != path.versions)
     payload = {"path": path.versions, "stages": [asdict(stage) for stage in path.stages],
-               "sanitized_log_evidence": [asdict(item) for item in evidence], "documents": DOCS, "candidates": allowed}
+               "sanitized_log_evidence": [asdict(item) for item in evidence], "documents": docs, "candidates": allowed}
     try:
         prompt = files(__package__).joinpath("agent_prompt.txt").read_text(encoding="utf-8")
         output = respond(prompt, payload)
@@ -55,7 +69,7 @@ def analyze_failure(report, path, candidates, respond):
             raise ValueError
         if (output["failure_stage"] != failure.name or diagnosis not in DIAGNOSES
                 or failure.evidence_id not in ids or not set(ids) <= {item.id for item in evidence}
-                or not set(links) <= set(DOCS.values()) or (next_path and tuple(next_path) not in allowed)):
+                or not set(links) <= set(docs.values()) or (next_path and tuple(next_path) not in allowed)):
             raise ValueError
         if diagnosis == "typeorm-upgrade-path" and report.evidence_for(failure).code != "invalid-upgrade-path":
             raise ValueError
