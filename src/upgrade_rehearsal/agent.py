@@ -31,6 +31,8 @@ SCHEMA = {
 def openai_responses_url(base_url: str | None = None) -> str:
     raw = (base_url if base_url is not None else os.environ.get("OPENAI_BASE_URL", "")).strip()
     base = (raw or DEFAULT_OPENAI_BASE_URL).rstrip("/")
+    if base.lower().endswith("/responses"):
+        base = base[: -len("/responses")].rstrip("/")
     parsed = urlsplit(base)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise ValueError("OPENAI_BASE_URL must be an http or https URL")

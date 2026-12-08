@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Externalize pinned Immich release digests, overlays, asset table names, and upgrade paths into a declarative YAML/JSON release registry (`src/upgrade_rehearsal/registry.yaml`), supporting custom external registries via `registry:` in `rehearsal.yaml` or `--registry PATH`.
+- Add `OPENAI_BASE_URL` support (with trailing slash and `/responses` normalization) for gateways and OpenAI-compatible Responses API endpoints.
+- Harden CI with `permissions: { contents: read }`, `actions/checkout@v7`, Python 3.13, and `ruff check`; add a manual (`workflow_dispatch`) PyPI publish workflow with lint/test/version gates, `[project.urls]`, and a Version Path Issue Form.
+
 ## 0.2.0
 
 - Preflight a supplied backup under a deadline: walk the media tree, open every regular file, and check the dump signature before restoring anything.

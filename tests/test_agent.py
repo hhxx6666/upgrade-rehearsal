@@ -52,6 +52,8 @@ def test_openai_base_url_normalization_and_custom_endpoint(monkeypatch):
     assert openai_responses_url() == f"{DEFAULT_OPENAI_BASE_URL}/responses"
     assert openai_responses_url("   ") == f"{DEFAULT_OPENAI_BASE_URL}/responses"
     assert openai_responses_url("https://gateway.example/openai/v1///") == "https://gateway.example/openai/v1/responses"
+    assert openai_responses_url("https://gateway.example/openai/v1/responses") == "https://gateway.example/openai/v1/responses"
+    assert openai_responses_url("https://gateway.example/openai/v1/responses/") == "https://gateway.example/openai/v1/responses"
     with pytest.raises(ValueError, match="http or https"):
         openai_responses_url("file:///etc/passwd")
 
