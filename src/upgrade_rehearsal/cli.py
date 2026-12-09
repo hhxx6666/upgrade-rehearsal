@@ -1,6 +1,8 @@
 import argparse
+import importlib.metadata
 import os
 import signal
+import tomllib
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,8 +15,23 @@ from .executor import SAMPLE_ASSETS, classify, generate_backup, run_rehearsals, 
 from .spec import DIRECT, STAGED, Config, ConfigError, Timeouts, load_config
 
 
+def _read_version() -> str:
+    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    if pyproject.is_file():
+        with pyproject.open("rb") as handle:
+            return tomllib.load(handle)["project"]["version"]
+    try:
+        return importlib.metadata.version("upgrade-rehearsal")
+    except importlib.metadata.PackageNotFoundError:
+        return "0.0.0"
+
+
+__version__ = _read_version()
+
+
 def parser():
     cli = argparse.ArgumentParser(prog="upgrade-rehearsal", description="Rehearse Immich Compose upgrades in isolation.")
+    cli.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = cli.add_subparsers(dest="mode", required=True)
     demo = commands.add_parser("demo", help="seed Immich and compare the two historical paths")
     run = commands.add_parser("run", help="rehearse from a supplied backup")

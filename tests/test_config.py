@@ -1,10 +1,11 @@
+import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from upgrade_rehearsal.backup import validate_backup
-from upgrade_rehearsal.cli import checked_config
+from upgrade_rehearsal.cli import checked_config, main
 from upgrade_rehearsal.evidence import CheckError
 from upgrade_rehearsal.spec import DIRECT, STAGED, ConfigError, load_config
 
@@ -118,3 +119,12 @@ assets:
     registry_file.write_text(registry_file.read_text(encoding="utf-8").replace(f"@sha256:{digest_b}", ""), encoding="utf-8")
     with pytest.raises(ConfigError, match="sha256"):
         load_config(config_file)
+
+
+def test_version_flag_matches_pyproject(capsys):
+    with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as handle:
+        expected = tomllib.load(handle)["project"]["version"]
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"upgrade-rehearsal {expected}"
