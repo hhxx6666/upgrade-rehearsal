@@ -3,7 +3,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from importlib.resources import files
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 import yaml
@@ -12,6 +12,10 @@ IMAGE_REF_RE = re.compile(r"^[A-Za-z0-9._/-]+(?::[A-Za-z0-9._-]+)?@sha256:[0-9a-
 VERSION_RE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$")
 OVERLAYS = frozenset({"legacy", "target"})
 ASSET_TABLE_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+DEFAULT_MEDIA_MOUNT = "/usr/src/app/upload"
+MEDIA_MOUNT_RE = re.compile(r"^/[A-Za-z0-9._/-]+$")
+ENV_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+RESERVED_ENV_KEYS = frozenset({"DB_PASSWORD", "POSTGRES_PASSWORD"})
 
 
 class ConfigError(ValueError):
@@ -37,6 +41,16 @@ class ReleaseSpec:
     cache_image: str
     overlay: str = "target"
     asset_table: str = "asset"
+    media_mount: str | None = None
+    env: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def effective_media_mount(self) -> str:
+        return self.media_mount or DEFAULT_MEDIA_MOUNT
+
+    @property
+    def env_dict(self) -> dict[str, str]:
+        return dict(self.env)
 
 
 @dataclass(frozen=True)
@@ -62,6 +76,33 @@ def _validate_image_ref(value) -> str:
     return value
 
 
+def _validate_media_mount(value) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not MEDIA_MOUNT_RE.fullmatch(value):
+        raise ConfigError("Registry media_mount must be a safe absolute container path like /data")
+    normalized = value.rstrip("/")
+    if not normalized or ".." in PurePosixPath(normalized).parts:
+        raise ConfigError("Registry media_mount must be a safe absolute container path like /data")
+    return normalized
+
+
+def _validate_env(value) -> tuple[tuple[str, str], ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, dict):
+        raise ConfigError("Registry env must map environment variable names to single-line strings")
+    items: list[tuple[str, str]] = []
+    for key, val in value.items():
+        if (not isinstance(key, str) or not ENV_KEY_RE.fullmatch(key)
+                or key in RESERVED_ENV_KEYS or key.startswith("UR_")):
+            raise ConfigError("Registry env contains an invalid or reserved environment variable name")
+        if not isinstance(val, str) or any(ch in val for ch in ("\x00", "\r", "\n")):
+            raise ConfigError("Registry env must map environment variable names to single-line strings")
+        items.append((key, val))
+    return tuple(items)
+
+
 def parse_registry(data) -> ReleaseRegistry:
     required = {"schema_version", "releases", "paths"}
     root = mapping(data, required | {"docs", "migration_signals"}, required)
@@ -72,7 +113,7 @@ def parse_registry(data) -> ReleaseRegistry:
         raise ConfigError("Registry must declare at least two releases")
     releases: dict[str, ReleaseSpec] = {}
     release_required = {"server_image", "database_image", "cache_image"}
-    release_allowed = release_required | {"overlay", "asset_table"}
+    release_allowed = release_required | {"overlay", "asset_table", "media_mount", "env"}
     for version, entry in raw_releases.items():
         if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
             raise ConfigError("Registry release keys must be semantic version tags like v1.137.0")
@@ -90,6 +131,8 @@ def parse_registry(data) -> ReleaseRegistry:
             cache_image=_validate_image_ref(record["cache_image"]),
             overlay=overlay,
             asset_table=asset_table,
+            media_mount=_validate_media_mount(record.get("media_mount")),
+            env=_validate_env(record.get("env")),
         )
     raw_paths = root["paths"]
     if not isinstance(raw_paths, list) or not raw_paths:

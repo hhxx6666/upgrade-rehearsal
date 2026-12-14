@@ -7,7 +7,7 @@ import pytest
 from upgrade_rehearsal.backup import validate_backup
 from upgrade_rehearsal.cli import checked_config, main
 from upgrade_rehearsal.evidence import CheckError
-from upgrade_rehearsal.spec import DIRECT, STAGED, ConfigError, load_config
+from upgrade_rehearsal.spec import DIRECT, STAGED, ConfigError, load_config, load_registry
 
 
 @pytest.fixture
@@ -128,3 +128,60 @@ def test_version_flag_matches_pyproject(capsys):
         main(["--version"])
     assert exc.value.code == 0
     assert capsys.readouterr().out.strip() == f"upgrade-rehearsal {expected}"
+
+
+def test_bundled_custom_registry_example_uses_real_digests_and_declarative_overrides():
+    example_registry = Path(__file__).resolve().parents[1] / "examples" / "custom-registry.yaml"
+    registry = load_registry(example_registry)
+    assert registry.paths == (("v1.137.0", "v1.140.0"),)
+    v140 = registry.releases["v1.140.0"]
+    assert v140.effective_media_mount == "/data"
+    assert v140.env_dict == {"IMMICH_LOG_LEVEL": "log"}
+    placeholder = "0" * 64
+    for release in registry.releases.values():
+        for ref in (release.server_image, release.database_image, release.cache_image):
+            assert placeholder not in ref
+
+
+def test_registry_validates_media_mount_and_env_overrides(tmp_path):
+    digest_a = "a" * 64
+    digest_b = "b" * 64
+    digest_db = "c" * 64
+    digest_cache = "d" * 64
+
+    def write_reg(extra: str) -> Path:
+        reg_file = tmp_path / "reg.yaml"
+        reg_file.write_text(
+            f"""schema_version: 1
+releases:
+  v1.137.0:
+    server_image: ghcr.io/immich-app/immich-server:v1.137.0@sha256:{digest_a}
+    database_image: ghcr.io/immich-app/postgres:14@sha256:{digest_db}
+    cache_image: docker.io/valkey/valkey:8@sha256:{digest_cache}
+  v1.140.0:
+    server_image: ghcr.io/immich-app/immich-server:v1.140.0@sha256:{digest_b}
+    database_image: ghcr.io/immich-app/postgres:14@sha256:{digest_db}
+    cache_image: docker.io/valkey/valkey:8@sha256:{digest_cache}
+{extra}
+paths:
+  - [v1.137.0, v1.140.0]
+""",
+            encoding="utf-8",
+        )
+        return reg_file
+
+    valid = load_registry(write_reg("    media_mount: /data/\n    env:\n      IMMICH_LOG_LEVEL: debug\n"))
+    assert valid.releases["v1.140.0"].effective_media_mount == "/data"
+    assert valid.releases["v1.140.0"].env_dict == {"IMMICH_LOG_LEVEL": "debug"}
+
+    for bad_mount in ("relative/path", "/data/../etc", "/", "/data;rm"):
+        with pytest.raises(ConfigError, match="media_mount"):
+            load_registry(write_reg(f"    media_mount: {bad_mount!r}\n"))
+
+    for bad_env in (
+        "    env:\n      DB_PASSWORD: leaked\n",
+        "    env:\n      UR_SERVER: override\n",
+        "    env:\n      IMMICH_LOG_LEVEL: 123\n",
+    ):
+        with pytest.raises(ConfigError, match="env"):
+            load_registry(write_reg(bad_env))

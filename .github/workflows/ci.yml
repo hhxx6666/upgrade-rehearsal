@@ -1,6 +1,19 @@
 name: Unit tests and optional Docker rehearsal
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      docker_test:
+        description: 'Docker integration test scope'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - demo
+          - custom_registry
 
 permissions:
   contents: read
@@ -76,7 +89,17 @@ jobs:
           python-version: '3.13'
       - run: python -m pip install -e ".[test]"
       - run: docker compose version
-      - run: python -m pytest -q -m docker --basetemp=rehearsal-output
+      - name: Run real-container Docker integration tests
+        env:
+          DOCKER_TEST: ${{ inputs.docker_test || 'all' }}
+        run: |
+          if [ "$DOCKER_TEST" = "demo" ]; then
+            python -m pytest -q -m docker -k test_real_demo --basetemp=rehearsal-output
+          elif [ "$DOCKER_TEST" = "custom_registry" ]; then
+            python -m pytest -q -m docker -k test_real_custom_registry_v1_137_to_v1_140 --basetemp=rehearsal-output
+          else
+            python -m pytest -q -m docker --basetemp=rehearsal-output
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

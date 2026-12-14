@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-14
+
+- Support optional declarative `media_mount` and `env` overrides per release in `registry.yaml` / external registries (validated in `spec.py` and rendered into per-release Compose overlays in `docker.py` with automatic `/data` tmpfs handling).
+- Allow `upgrade-rehearsal seed --registry PATH` to generate synthetic source backups for any custom release registry.
+- Replace placeholder digests in `examples/custom-registry.yaml` with official pinned GHCR & release Compose digests for `v1.137.0 -> v1.140.0` (`media_mount: /data`), and add `test_real_custom_registry_v1_137_to_v1_140` + `docker_test` input to the manual `workflow_dispatch` Docker CI job.
+
 ## 0.3.0
 
 - Externalize pinned Immich release digests, overlays, asset table names, and upgrade paths into a declarative YAML/JSON release registry (`src/upgrade_rehearsal/registry.yaml`), supporting custom external registries via `registry:` in `rehearsal.yaml` or `--registry PATH`.

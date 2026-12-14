@@ -31,7 +31,7 @@ services:
       IMMICH_WORKERS_INCLUDE: api
       IMMICH_LOG_LEVEL: log
     volumes:
-      - media:/usr/src/app/upload
+      - media:${UR_MEDIA_MOUNT:-/usr/src/app/upload}
     labels:
       io.upgrade-rehearsal.project: ${UR_PROJECT:?}
   probe:

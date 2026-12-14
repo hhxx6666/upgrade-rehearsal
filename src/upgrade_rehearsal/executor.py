@@ -13,7 +13,19 @@ from .backup import asset_row_count, copy_media, inspect_database_archive, resto
 from .docker import Project
 from .evidence import FAIL, PASS, UNKNOWN, CheckError, PathResult
 from .immich import Immich, png_image
-from .spec import DIRECT, DOCS, SOURCE, STAGED, TARGET, Asset, Backup, Login, Timeouts
+from .spec import (
+    DEFAULT_REGISTRY,
+    DIRECT,
+    DOCS,
+    SOURCE,
+    STAGED,
+    TARGET,
+    Asset,
+    Backup,
+    Login,
+    ReleaseRegistry,
+    Timeouts,
+)
 
 SAMPLE_ASSETS = (("rehearsal.png", "image/png"), ("rehearsal.mp4", "video/mp4"))
 
@@ -136,15 +148,23 @@ def export_backup(project, destination):
     return "sample-exported", "The custom-format database dump and media tree were exported from the stopped instance."
 
 
-def generate_backup(report, destination: Path, timeouts: Timeouts) -> Backup:
+def generate_backup(
+    report,
+    destination: Path,
+    timeouts: Timeouts,
+    *,
+    registry: ReleaseRegistry = DEFAULT_REGISTRY,
+    source_version: str | None = None,
+) -> Backup:
+    source = source_version or (registry.paths[0][0] if registry.paths else SOURCE)
     login = Login("rehearsal@example.test", secrets.token_urlsafe(24))
     with TemporaryDirectory(prefix="upgrade-rehearsal-seed-") as temporary:
-        project = Project(Path(temporary), timeouts)
+        project = Project(Path(temporary), timeouts, registry=registry, source_version=source)
         api = Immich(project)
         stages = report.setup
         with cleanup_on_exit(report, stages, project):
-            boot(report, stages, project, api, SOURCE)
-            report.step(stages, "create synthetic account", lambda: api.authenticate(login, create=True), version=SOURCE)
+            boot(report, stages, project, api, source)
+            report.step(stages, "create synthetic account", lambda: api.authenticate(login, create=True), version=source)
             assets = []
 
             for number, (filename, media_type) in enumerate(SAMPLE_ASSETS, start=1):
@@ -155,19 +175,33 @@ def generate_backup(report, destination: Path, timeouts: Timeouts) -> Backup:
                     return "sample-uploaded", f"Immich returned a new asset ID for the synthetic {media_type}."
 
                 label = f"asset-{number}"
-                report.step(stages, f"upload synthetic {media_type}", upload, version=SOURCE, asset=label)
+                report.step(stages, f"upload synthetic {media_type}", upload, version=source, asset=label)
                 asset = assets[-1]
-                report.step(stages, "read asset", lambda asset=asset: api.asset(asset), version=SOURCE, asset=label)
-                report.step(stages, "original SHA-256", lambda asset=asset: api.original(asset), version=SOURCE, asset=label)
-            report.step(stages, "export synthetic backup", lambda: export_backup(project, destination), version=SOURCE)
+                report.step(stages, "read asset", lambda asset=asset: api.asset(asset), version=source, asset=label)
+                report.step(stages, "original SHA-256", lambda asset=asset: api.original(asset), version=source, asset=label)
+            report.step(stages, "export synthetic backup", lambda: export_backup(project, destination), version=source)
         if stages[-1].status != PASS:
             raise CheckError("seed-cleanup-failed", "Cleanup of the synthetic source project could not be verified.")
     return Backup(destination / "database.dump", destination / "media", login, tuple(assets))
 
 
-def save_example(backup, destination):
+def save_example(
+    backup,
+    destination,
+    *,
+    registry: ReleaseRegistry = DEFAULT_REGISTRY,
+    source_version: str | None = None,
+):
+    if registry is DEFAULT_REGISTRY and source_version is None:
+        source, target, selected_paths = SOURCE, TARGET, (DIRECT, STAGED)
+    else:
+        source = source_version or registry.paths[0][0]
+        target = registry.paths[0][-1]
+        selected_paths = registry.supported_for(source, target) or (registry.paths[0],)
     config = {
-        "source": SOURCE, "target": TARGET, "paths": [list(path) for path in (DIRECT, STAGED)],
+        "source": source,
+        "target": target,
+        "paths": [list(path) for path in selected_paths],
         "backup": {"dump": "database.dump", "media": "media"},
         "auth": {"email_env": "IMMICH_REHEARSAL_EMAIL", "password_env": "IMMICH_REHEARSAL_PASSWORD"},
         "assets": [{"id": asset.id, "sha256": asset.sha256} for asset in backup.assets],
@@ -200,12 +234,13 @@ def classify(report, demonstration):
     return PASS
 
 
-def explain_rules(report, path, candidates):
+def explain_rules(report, path, candidates, *, docs=DOCS):
     stage = path.first_failure
     if stage is None or report.evidence_for(stage).code != "invalid-upgrade-path":
         return None
+    doc_links = [docs["typeorm"]] if "typeorm" in docs else []
     item = {"mode": "built-in", "diagnosis": "Immich reported the documented TypeORM upgrade path error",
-            "failure_stage": stage.name, "evidence_ids": [stage.evidence_id], "documentation_links": [DOCS["typeorm"]],
+            "failure_stage": stage.name, "evidence_ids": [stage.evidence_id], "documentation_links": doc_links,
             "next_path": STAGED if STAGED in candidates else None}
     report.analysis.append(item)
     return item
@@ -216,7 +251,7 @@ def run_rehearsals(report, config, *, analyze: Callable | None = None, execute=r
     while pending:
         versions = pending.pop(0)
         outcome = execute(report, config, versions)
-        explanation = explain_rules(report, outcome, pending)
+        explanation = explain_rules(report, outcome, pending, docs=config.registry.docs)
         suggested = explanation.get("next_path") if explanation else None
         if analyze is not None and outcome.first_failure is not None:
             item = analyze(report, outcome, tuple(pending))

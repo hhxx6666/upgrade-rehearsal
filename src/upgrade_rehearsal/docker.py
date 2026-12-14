@@ -7,11 +7,15 @@ from pathlib import Path
 from time import monotonic, sleep
 from uuid import uuid4
 
+import yaml
+
 from .evidence import CheckError
 from .spec import (
+    DEFAULT_MEDIA_MOUNT,
     DEFAULT_REGISTRY,
     SOURCE,
     ReleaseRegistry,
+    ReleaseSpec,
 )
 
 PROJECT_LABEL = "io.upgrade-rehearsal.project"
@@ -109,6 +113,50 @@ class Project:
     tmpfs:
       - /data
 """, encoding="utf-8")
+        self._release_overlays: dict[str, list[Path]] = {}
+
+    def _overlay_files(self, release: ReleaseSpec) -> list[Path]:
+        cached = self._release_overlays.get(release.version)
+        if cached is not None:
+            return cached
+
+        mount = release.effective_media_mount
+        custom_env = release.env_dict
+        safe_tag = re.sub(r"[^A-Za-z0-9._-]+", "_", release.version)
+        override_path = self.work / f"release-{safe_tag}.yaml"
+
+        if release.overlay == "legacy":
+            files_list = [self.work / "legacy.yaml"]
+            if custom_env:
+                override_path.write_text(
+                    yaml.safe_dump({"services": {"immich": {"environment": custom_env}}}, sort_keys=False),
+                    encoding="utf-8",
+                )
+                files_list.append(override_path)
+        elif mount == DEFAULT_MEDIA_MOUNT:
+            # Target images declaring /data as a volume keep the restored legacy mount active and
+            # cover the unused /data with tmpfs to avoid an anonymous volume.
+            files_list = [self.work / "target.yaml"]
+            if custom_env:
+                override_path.write_text(
+                    yaml.safe_dump({"services": {"immich": {"environment": custom_env}}}, sort_keys=False),
+                    encoding="utf-8",
+                )
+                files_list.append(override_path)
+        else:
+            immich_service: dict[str, object] = {
+                "environment": {"IMMICH_MEDIA_LOCATION": mount, **custom_env},
+            }
+            if mount != "/data":
+                immich_service["tmpfs"] = ["/data"]
+            override_path.write_text(
+                yaml.safe_dump({"services": {"immich": immich_service}}, sort_keys=False),
+                encoding="utf-8",
+            )
+            files_list = [override_path]
+
+        self._release_overlays[release.version] = files_list
+        return files_list
 
     def compose(self, *args, timeout, **io):
         release = self.registry.releases[self.version]
@@ -117,13 +165,12 @@ class Project:
             UR_SERVER=release.server_image,
             UR_DATABASE=release.database_image,
             UR_REDIS=release.cache_image,
+            UR_MEDIA_MOUNT=release.effective_media_mount,
         )
         arguments = ["docker", "compose", "--project-name", self.name, "--project-directory", str(self.work),
                      "--env-file", str(self.env_file), "-f", str(self.work / "compose.yaml")]
-        # Target images declaring /data as a volume keep the restored legacy mount active and
-        # cover the unused /data with tmpfs to avoid an anonymous volume.
-        overlay = "target.yaml" if release.overlay == "target" else "legacy.yaml"
-        arguments.extend(("-f", str(self.work / overlay)))
+        for overlay in self._overlay_files(release):
+            arguments.extend(("-f", str(overlay)))
         return invoke([*arguments, *args], cwd=self.work, env=env, timeout=timeout, **io)
 
     def pull(self, version):

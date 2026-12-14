@@ -12,7 +12,7 @@ from .backup import validate_backup
 from .docker import preflight
 from .evidence import FAIL, NOT_RUN, PASS, UNKNOWN, CheckError, PathResult, Report
 from .executor import SAMPLE_ASSETS, classify, generate_backup, run_rehearsals, save_example
-from .spec import DIRECT, STAGED, Config, ConfigError, Timeouts, load_config
+from .spec import DEFAULT_REGISTRY, DIRECT, STAGED, Config, ConfigError, Timeouts, load_config, load_registry
 
 
 def _read_version() -> str:
@@ -41,8 +41,9 @@ def parser():
     for subcommand in (demo, run):
         subcommand.add_argument("--gpt-model", metavar="MODEL", help="opt in to GPT analysis via OPENAI_API_KEY")
     run.add_argument("--config", type=Path, required=True)
-    run.add_argument("--registry", type=Path, default=None,
-                     help="optional YAML/JSON release registry overriding built-in Immich versions and paths")
+    for subcommand in (run, seed):
+        subcommand.add_argument("--registry", type=Path, default=None,
+                                help="optional YAML/JSON release registry overriding built-in Immich versions and paths")
     seed.add_argument("--output", type=Path, default=Path("sample-backup"))
     return cli
 
@@ -64,7 +65,7 @@ def checked_config(config_path, report_dir, *, registry_path=None):
     return config
 
 
-def seed_output(args, report):
+def seed_output(args, report, *, registry=DEFAULT_REGISTRY):
     destination = args.output.absolute()
 
     def prepare_output():
@@ -76,10 +77,16 @@ def seed_output(args, report):
     report.step(report.setup, "sample output", prepare_output)
     with TemporaryDirectory(prefix=".upgrade-rehearsal-seed-", dir=destination.parent) as temporary:
         staged = Path(temporary)
-        backup = generate_backup(report, staged, Timeouts())
+        if registry is DEFAULT_REGISTRY:
+            backup = generate_backup(report, staged, Timeouts())
+        else:
+            backup = generate_backup(report, staged, Timeouts(), registry=registry)
 
         def write_config():
-            save_example(backup, staged)
+            if registry is DEFAULT_REGISTRY:
+                save_example(backup, staged)
+            else:
+                save_example(backup, staged, registry=registry)
             return "sample-config", "The sample configuration and credentials were written."
 
         def publish():
@@ -102,11 +109,20 @@ def run_cli(args, report):
 
         report.step(report.setup, "configuration", validate_config)
         report.step(report.setup, "validate backup", lambda: validate_backup(config.backup, config.timeouts.restore))
-    if args.mode == "seed" and args.report_dir.resolve().is_relative_to(args.output.resolve()):
-        raise CheckError("configuration-invalid", "The report directory must be outside the backup output.")
+    seed_registry = DEFAULT_REGISTRY
+    if args.mode == "seed":
+        if args.report_dir.resolve().is_relative_to(args.output.resolve()):
+            raise CheckError("configuration-invalid", "The report directory must be outside the backup output.")
+        if args.registry is not None:
+            def validate_registry():
+                nonlocal seed_registry
+                seed_registry = config_check(lambda: load_registry(args.registry))
+                return "registry-valid", "The custom release registry passed schema and digest validation."
+
+            report.step(report.setup, "registry", validate_registry)
     report.step(report.setup, "Docker preflight", preflight)
     if args.mode == "seed":
-        seed_output(args, report)
+        seed_output(args, report, registry=seed_registry)
         report.status = PASS
         return
     model = None

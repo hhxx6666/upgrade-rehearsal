@@ -26,7 +26,7 @@ The Docker integration run on commit `a7d4336` restored a synthetic backup with 
 | Intermediate | `v1.132.3` | `tensorchord/pgvecto-rs:pg14-v0.2.0` | `valkey/valkey:8-bookworm` |
 | Target | `v1.137.0` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` | `valkey/valkey:8-bookworm` |
 
-The adapter pins every image by digest in the bundled release registry (`src/upgrade_rehearsal/registry.yaml`). To rehearse newer or custom Immich upgrade paths without modifying source code, supply an external YAML or JSON registry via `registry:` in `rehearsal.yaml` or `--registry path/to/registry.yaml` (see [examples/custom-registry.yaml](examples/custom-registry.yaml)). Every custom image must still be pinned by `@sha256` digest. It uses `ghcr.io/immich-app/immich-server` and the PostgreSQL and cache digests from each release asset. The network probe uses `docker.io/library/python:3.12.11-alpine3.22`. At the target transition it restarts PostgreSQL with the release image against the same rehearsal-only PostgreSQL 14 volume. It keeps the source media mount at `/usr/src/app/upload`, a location the target release still supports. [v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.137.0 release notes](https://github.com/immich-app/immich/releases/tag/v1.137.0)
+The adapter pins every image by digest in the bundled release registry (`src/upgrade_rehearsal/registry.yaml`). To rehearse newer or custom Immich upgrade paths without modifying source code, supply an external YAML or JSON registry via `registry:` in `rehearsal.yaml` or `--registry path/to/registry.yaml` on `seed` and `run` (see [examples/custom-registry.yaml](examples/custom-registry.yaml), pre-populated with official pinned digests for `v1.137.0 -> v1.140.0`). Every custom image must still be pinned by `@sha256` digest. Each release entry also accepts optional declarative `media_mount` (e.g. `/data`, defaulting to `/usr/src/app/upload`) and `env` key-value overrides so future Immich Compose changes do not require editing Python source. It uses `ghcr.io/immich-app/immich-server` and the PostgreSQL and cache digests from each release asset. The network probe uses `docker.io/library/python:3.12.11-alpine3.22`. At the target transition it restarts PostgreSQL with the release image against the same rehearsal-only PostgreSQL 14 volume. It keeps the source media mount at `/usr/src/app/upload` on the bundled path, a location `v1.137.0` still supports. [v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.140.0 Compose](https://github.com/immich-app/immich/releases/download/v1.140.0/docker-compose.yml) · [v1.140.0 release notes](https://github.com/immich-app/immich/releases/tag/v1.140.0)
 
 The adapter calls the release-specific `/api/server/ping`, `/api/server/version`, `/api/auth/login`, `/api/assets/{id}` and `/api/assets/{id}/original` endpoints. The seed command also uses `/api/auth/admin-sign-up` and multipart `/api/assets`. [v1.131.3 API](https://github.com/immich-app/immich/blob/v1.131.3/open-api/immich-openapi-specs.json) · [v1.132.3 API](https://github.com/immich-app/immich/blob/v1.132.3/open-api/immich-openapi-specs.json) · [v1.137.0 API](https://github.com/immich-app/immich/blob/v1.137.0/open-api/immich-openapi-specs.json)
 
@@ -79,6 +79,16 @@ Original-file coverage reports requested, attempted and matched SHA-256 checks f
 
 For a supplied backup, preflight opens each regular media file and checks the dump signature. Before each restore, the pinned source image's `pg_restore --list` checks that the archive table of contents can be read and includes the Immich asset table data. The transactional restore still validates the data payload. The report records the restored database asset row count and compares it with the row count after each version starts. A changed count fails the path. Row counts cover the entire asset table, while API reads and original-file hash checks cover only the configured assets.
 
+## Rehearse a newer Immich path (`v1.137.0 -> v1.140.0`)
+
+[examples/custom-registry.yaml](examples/custom-registry.yaml) pins official digests for `v1.137.0` and `v1.140.0` with `media_mount: /data`. On any Linux x86_64 Docker host (or via the GitHub Actions manual `workflow_dispatch` Docker job with `docker_test: custom_registry`):
+
+```sh
+upgrade-rehearsal seed --registry examples/custom-registry.yaml --output sample-v137 --report-dir rehearsal-output/seed-v137
+. ./sample-v137/sample.env
+upgrade-rehearsal run --registry examples/custom-registry.yaml --config sample-v137/rehearsal.yaml --report-dir rehearsal-output/v137-to-v140
+```
+
 ## Test
 
 ```sh
@@ -86,7 +96,7 @@ python -m pytest -q -m 'not docker'
 python -m pytest -q -m docker
 ```
 
-GitHub Actions runs `ruff` static checks and the Docker-free tests on Python 3.11, 3.12 and 3.13 by default. The workflow's manual dispatch also runs the real-container integration test on Linux x86_64 and uploads the sanitized reports.
+GitHub Actions runs `ruff` static checks and the Docker-free tests on Python 3.11, 3.12 and 3.13 by default, and builds & verifies the release wheel artifact. Manual `workflow_dispatch` runs the real-container Docker integration suite (`test_real_demo` for `v1.131.3 -> v1.137.0` and `test_real_custom_registry_v1_137_to_v1_140` for `v1.137.0 -> v1.140.0`) on Linux x86_64 and uploads the sanitized reports.
 
 ## Publishing to PyPI
 

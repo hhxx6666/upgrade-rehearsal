@@ -26,7 +26,7 @@ upgrade-rehearsal demo
 | 中间 | `v1.132.3` | `tensorchord/pgvecto-rs:pg14-v0.2.0` | `valkey/valkey:8-bookworm` |
 | 目标 | `v1.137.0` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` | `valkey/valkey:8-bookworm` |
 
-适配器在内置版本注册表（`src/upgrade_rehearsal/registry.yaml`）中按 digest 锁定每一个镜像。如需演练更新的或自定义的 Immich 升级路径，可在 `rehearsal.yaml` 中指定 `registry:` 或通过 `--registry path/to/registry.yaml` 传入外部 YAML/JSON 注册表（参考 [examples/custom-registry.yaml](examples/custom-registry.yaml)），所有镜像仍须按 `@sha256` 锁定。它使用 `ghcr.io/immich-app/immich-server` 以及各发版资产里的 PostgreSQL 和缓存 digest。网络探测使用 `docker.io/library/python:3.12.11-alpine3.22`。切到目标版本时，它用该发版的镜像重启 PostgreSQL，挂载的是同一个仅供演练使用的 PostgreSQL 14 数据卷。媒体挂载点保持在 `/usr/src/app/upload`，目标版本仍然支持这个位置。[v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.137.0 发版说明](https://github.com/immich-app/immich/releases/tag/v1.137.0)
+适配器在内置版本注册表（`src/upgrade_rehearsal/registry.yaml`）中按 digest 锁定每一个镜像。如需演练更新的或自定义的 Immich 升级路径，可在 `rehearsal.yaml` 中指定 `registry:` 或在 `seed` / `run` 命令通过 `--registry path/to/registry.yaml` 传入外部 YAML/JSON 注册表（参考已填入 `v1.137.0 -> v1.140.0` 官方真实 digest 的 [examples/custom-registry.yaml](examples/custom-registry.yaml)），所有镜像仍须按 `@sha256` 锁定。每个版本条目还支持可选的声明式 `media_mount`（例如 `/data`，默认 `/usr/src/app/upload`）和 `env` 环境变量覆盖，减少未来 Immich 调整 Compose 配置时的代码改动。它使用 `ghcr.io/immich-app/immich-server` 以及各发版资产里的 PostgreSQL 和缓存 digest。网络探测使用 `docker.io/library/python:3.12.11-alpine3.22`。切到目标版本时，它用该发版的镜像重启 PostgreSQL，挂载的是同一个仅供演练使用的 PostgreSQL 14 数据卷。内置历史路径的媒体挂载点保持在 `/usr/src/app/upload`，`v1.137.0` 仍然支持这个位置。[v1.131.3 Compose](https://github.com/immich-app/immich/releases/download/v1.131.3/docker-compose.yml) · [v1.132.3 Compose](https://github.com/immich-app/immich/releases/download/v1.132.3/docker-compose.yml) · [v1.137.0 Compose](https://github.com/immich-app/immich/releases/download/v1.137.0/docker-compose.yml) · [v1.140.0 Compose](https://github.com/immich-app/immich/releases/download/v1.140.0/docker-compose.yml) · [v1.140.0 发版说明](https://github.com/immich-app/immich/releases/tag/v1.140.0)
 
 适配器调用各发版对应的 `/api/server/ping`、`/api/server/version`、`/api/auth/login`、`/api/assets/{id}` 和 `/api/assets/{id}/original` 接口。seed 命令另外使用 `/api/auth/admin-sign-up` 和 multipart 的 `/api/assets`。[v1.131.3 API](https://github.com/immich-app/immich/blob/v1.131.3/open-api/immich-openapi-specs.json) · [v1.132.3 API](https://github.com/immich-app/immich/blob/v1.132.3/open-api/immich-openapi-specs.json) · [v1.137.0 API](https://github.com/immich-app/immich/blob/v1.137.0/open-api/immich-openapi-specs.json)
 
@@ -79,6 +79,16 @@ CLI 默认把 `report.md` 和 `report.json` 写到 `rehearsal-output`。报告�
 
 演练覆盖应用启动与迁移、API 就绪与版本、认证、资产元数据，以及指定资产原始文件的完整性。它不涉及生产流量、外部库、后台任务、机器学习、移动端客户端，也不做回滚。收到停止信号时可以清理；进程或守护进程被强行终止时，可能还需要手动清理临时项目。
 
+## 演练更新版本的 Immich 路径（`v1.137.0 -> v1.140.0`）
+
+[examples/custom-registry.yaml](examples/custom-registry.yaml) 已填入 `v1.137.0` 与 `v1.140.0` 的官方真实镜像 digest，并声明了 `media_mount: /data`。在任意 Linux x86_64 Docker 主机上（或通过 GitHub Actions 手动 `workflow_dispatch` 选择 `docker_test: custom_registry`）即可直接演练并归档脱敏报告：
+
+```sh
+upgrade-rehearsal seed --registry examples/custom-registry.yaml --output sample-v137 --report-dir rehearsal-output/seed-v137
+. ./sample-v137/sample.env
+upgrade-rehearsal run --registry examples/custom-registry.yaml --config sample-v137/rehearsal.yaml --report-dir rehearsal-output/v137-to-v140
+```
+
 ## 测试
 
 ```sh
@@ -86,7 +96,7 @@ python -m pytest -q -m 'not docker'
 python -m pytest -q -m docker
 ```
 
-GitHub Actions 默认在 Python 3.11、3.12 和 3.13 上运行 `ruff` 静态检查和不依赖 Docker 的测试。工作流的手动触发还会在 Linux x86_64 上跑真实容器的集成测试，并上传已脱敏的报告。
+GitHub Actions 默认在 Python 3.11、3.12 和 3.13 上运行 `ruff` 静态检查和不依赖 Docker 的测试，并构建验证发布 wheel 产物。工作流的手动触发（`workflow_dispatch`）会在 Linux x86_64 上运行真实容器集成测试（支持 `demo`、`custom_registry` 或 `all`），并上传已脱敏的 `report.md` 与 `report.json`。
 
 ## 发布到 PyPI
 

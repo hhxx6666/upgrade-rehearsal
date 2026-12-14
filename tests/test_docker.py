@@ -1,8 +1,9 @@
 import pytest
+import yaml
 
 from upgrade_rehearsal.docker import PROJECT_LABEL, Command, Project, preflight
 from upgrade_rehearsal.evidence import UNKNOWN, CheckError
-from upgrade_rehearsal.spec import SOURCE, TARGET, Timeouts
+from upgrade_rehearsal.spec import SOURCE, TARGET, Timeouts, parse_registry
 
 
 @pytest.mark.parametrize("version", [b"2.40.1\n", b"v5.1.3\n", b"1.29.2\n"])
@@ -72,3 +73,59 @@ def test_registry_timeout_is_independent_of_migration_and_redacted(tmp_path, mon
         project.pull(TARGET)
     assert error.value.code == "registry-timeout" and error.value.status == UNKNOWN
     assert "private" not in str(error.value)
+
+
+def test_declarative_media_mount_and_env_generate_release_compose_overlays(tmp_path, monkeypatch):
+    digest = "a" * 64
+    registry = parse_registry({
+        "schema_version": 1,
+        "releases": {
+            "v1.137.0": {
+                "server_image": f"ghcr.io/immich-app/immich-server:v1.137.0@sha256:{digest}",
+                "database_image": f"ghcr.io/immich-app/postgres:14@sha256:{digest}",
+                "cache_image": f"docker.io/valkey/valkey:8@sha256:{digest}",
+                "overlay": "target",
+                "media_mount": "/usr/src/app/upload",
+                "env": {"IMMICH_LOG_LEVEL": "verbose"},
+            },
+            "v1.140.0": {
+                "server_image": f"ghcr.io/immich-app/immich-server:v1.140.0@sha256:{digest}",
+                "database_image": f"ghcr.io/immich-app/postgres:14@sha256:{digest}",
+                "cache_image": f"docker.io/valkey/valkey:8@sha256:{digest}",
+                "overlay": "target",
+                "media_mount": "/data",
+                "env": {"IMMICH_LOG_LEVEL": "debug", "DB_STORAGE_TYPE": "SSD"},
+            },
+        },
+        "paths": [["v1.137.0", "v1.140.0"]],
+    })
+    project = Project(tmp_path, Timeouts(), registry=registry, source_version="v1.137.0")
+    observed = []
+
+    def invoke(args, *, env, **kwargs):
+        observed.append((args, env))
+        return Command(0, b"", b"")
+
+    monkeypatch.setattr("upgrade_rehearsal.docker.invoke", invoke)
+    project.pull("v1.137.0")
+    project.pull("v1.140.0")
+
+    args_137, env_137 = observed[0]
+    assert env_137["UR_MEDIA_MOUNT"] == "/usr/src/app/upload"
+    assert "target.yaml" in " ".join(args_137)
+    assert "release-v1.137.0.yaml" in " ".join(args_137)
+    overlay_137 = yaml.safe_load((tmp_path / "release-v1.137.0.yaml").read_text(encoding="utf-8"))
+    assert overlay_137 == {"services": {"immich": {"environment": {"IMMICH_LOG_LEVEL": "verbose"}}}}
+
+    args_140, env_140 = observed[1]
+    assert env_140["UR_MEDIA_MOUNT"] == "/data"
+    assert "target.yaml" not in " ".join(args_140)
+    assert "release-v1.140.0.yaml" in " ".join(args_140)
+    overlay_140 = yaml.safe_load((tmp_path / "release-v1.140.0.yaml").read_text(encoding="utf-8"))
+    immich_140 = overlay_140["services"]["immich"]
+    assert immich_140["environment"] == {
+        "IMMICH_MEDIA_LOCATION": "/data",
+        "IMMICH_LOG_LEVEL": "debug",
+        "DB_STORAGE_TYPE": "SSD",
+    }
+    assert "tmpfs" not in immich_140
