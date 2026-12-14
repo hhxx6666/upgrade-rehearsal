@@ -106,11 +106,15 @@ GitHub Actions 默认在 Python 3.11、3.12 和 3.13 上运行 `ruff` 静态检�
 2. 在 GitHub 仓库设置中创建名为 `pypi` 的 Environment。
 3. 在 PyPI 登记 `.github/workflows/publish.yml` 与 `pypi` Environment 的 OIDC Trusted Publisher。
 
-发布到 PyPI 后，也可免克隆直接运行：
+## 免克隆运行
+
+目前这个包不在 PyPI 上，请用 Release 里挂的 wheel——那也是 CI 验证过的产物：
 
 ```sh
-uvx --from upgrade-rehearsal upgrade-rehearsal demo
+uvx --from https://github.com/hhxx6666/upgrade-rehearsal/releases/download/v0.4.0/upgrade_rehearsal-0.4.0-py3-none-any.whl upgrade-rehearsal --version
 ```
+
+有 Docker 主机后把 `--version` 换成 `demo` 或 `seed` 即可；真实演练需要拉镜像和守护进程。等包发到 PyPI，`uvx --from upgrade-rehearsal upgrade-rehearsal --version` 这种短写法才成立。
 
 ## 许可
 

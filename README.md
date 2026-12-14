@@ -111,3 +111,13 @@ After publishing to PyPI, the CLI can also be invoked without cloning:
 ```sh
 uvx --from upgrade-rehearsal upgrade-rehearsal demo
 ```
+
+## Running without cloning
+
+Today the package is not on PyPI, so use the wheel attached to the release — that is the artifact CI verifies:
+
+```sh
+uvx --from https://github.com/hhxx6666/upgrade-rehearsal/releases/download/v0.4.0/upgrade_rehearsal-0.4.0-py3-none-any.whl upgrade-rehearsal --version
+```
+
+Swap `--version` for `demo` or `seed` once you have a Docker host; the Docker rehearsal needs image pulls and a daemon. After a PyPI release exists, `uvx --from upgrade-rehearsal upgrade-rehearsal --version` becomes valid as well.
