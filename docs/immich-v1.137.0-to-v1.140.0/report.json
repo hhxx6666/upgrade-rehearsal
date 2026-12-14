@@ -1,0 +1,675 @@
+{
+  "mode": "run",
+  "paths": [
+    {
+      "name": "Path A",
+      "versions": [
+        "v1.137.0",
+        "v1.140.0"
+      ],
+      "stages": [
+        {
+          "name": "image pull",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.259,
+          "evidence_id": "E004",
+          "asset": null
+        },
+        {
+          "name": "dependencies",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 1.987,
+          "evidence_id": "E005",
+          "asset": null
+        },
+        {
+          "name": "archive preflight",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.126,
+          "evidence_id": "E006",
+          "asset": null
+        },
+        {
+          "name": "restore database",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.384,
+          "evidence_id": "E007",
+          "asset": null
+        },
+        {
+          "name": "restored asset rows",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.128,
+          "evidence_id": "E008",
+          "asset": null
+        },
+        {
+          "name": "copy media",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.098,
+          "evidence_id": "E009",
+          "asset": null
+        },
+        {
+          "name": "container start",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.351,
+          "evidence_id": "E010",
+          "asset": null
+        },
+        {
+          "name": "migration",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 4.862,
+          "evidence_id": "E011",
+          "asset": null
+        },
+        {
+          "name": "API readiness",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.72,
+          "evidence_id": "E012",
+          "asset": null
+        },
+        {
+          "name": "database asset rows",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.124,
+          "evidence_id": "E013",
+          "asset": null
+        },
+        {
+          "name": "authentication",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.278,
+          "evidence_id": "E014",
+          "asset": null
+        },
+        {
+          "name": "read asset",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.192,
+          "evidence_id": "E015",
+          "asset": "asset-1"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.186,
+          "evidence_id": "E016",
+          "asset": "asset-1"
+        },
+        {
+          "name": "read asset",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.187,
+          "evidence_id": "E017",
+          "asset": "asset-2"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.187,
+          "evidence_id": "E018",
+          "asset": "asset-2"
+        },
+        {
+          "name": "image pull",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 18.945,
+          "evidence_id": "E019",
+          "asset": null
+        },
+        {
+          "name": "dependencies",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 2.072,
+          "evidence_id": "E020",
+          "asset": null
+        },
+        {
+          "name": "container start",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.387,
+          "evidence_id": "E021",
+          "asset": null
+        },
+        {
+          "name": "migration",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 4.832,
+          "evidence_id": "E022",
+          "asset": null
+        },
+        {
+          "name": "API readiness",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.394,
+          "evidence_id": "E023",
+          "asset": null
+        },
+        {
+          "name": "database asset rows",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.145,
+          "evidence_id": "E024",
+          "asset": null
+        },
+        {
+          "name": "authentication",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.288,
+          "evidence_id": "E025",
+          "asset": null
+        },
+        {
+          "name": "read asset",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.217,
+          "evidence_id": "E026",
+          "asset": "asset-1"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.208,
+          "evidence_id": "E027",
+          "asset": "asset-1"
+        },
+        {
+          "name": "read asset",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.203,
+          "evidence_id": "E028",
+          "asset": "asset-2"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.196,
+          "evidence_id": "E029",
+          "asset": "asset-2"
+        },
+        {
+          "name": "cleanup",
+          "version": null,
+          "status": "passed",
+          "seconds": 10.364,
+          "evidence_id": "E030",
+          "asset": null
+        }
+      ],
+      "status": "passed",
+      "assets_requested": 2,
+      "restored_asset_rows": 2,
+      "asset_counts": {
+        "v1.137.0": 2,
+        "v1.140.0": 2
+      },
+      "first_failure": null,
+      "final_originals": [
+        {
+          "name": "original SHA-256",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.208,
+          "evidence_id": "E027",
+          "asset": "asset-1"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.196,
+          "evidence_id": "E029",
+          "asset": "asset-2"
+        }
+      ],
+      "asset_coverage": {
+        "v1.137.0": {
+          "requested": 2,
+          "attempted": 2,
+          "matched": 2,
+          "matched_fraction": 1.0
+        },
+        "v1.140.0": {
+          "requested": 2,
+          "attempted": 2,
+          "matched": 2,
+          "matched_fraction": 1.0
+        }
+      },
+      "verified_scope": [
+        {
+          "name": "image pull",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.259,
+          "evidence_id": "E004",
+          "asset": null
+        },
+        {
+          "name": "dependencies",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 1.987,
+          "evidence_id": "E005",
+          "asset": null
+        },
+        {
+          "name": "archive preflight",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.126,
+          "evidence_id": "E006",
+          "asset": null
+        },
+        {
+          "name": "restore database",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.384,
+          "evidence_id": "E007",
+          "asset": null
+        },
+        {
+          "name": "restored asset rows",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.128,
+          "evidence_id": "E008",
+          "asset": null
+        },
+        {
+          "name": "copy media",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.098,
+          "evidence_id": "E009",
+          "asset": null
+        },
+        {
+          "name": "container start",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.351,
+          "evidence_id": "E010",
+          "asset": null
+        },
+        {
+          "name": "migration",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 4.862,
+          "evidence_id": "E011",
+          "asset": null
+        },
+        {
+          "name": "API readiness",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.72,
+          "evidence_id": "E012",
+          "asset": null
+        },
+        {
+          "name": "database asset rows",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.124,
+          "evidence_id": "E013",
+          "asset": null
+        },
+        {
+          "name": "authentication",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.278,
+          "evidence_id": "E014",
+          "asset": null
+        },
+        {
+          "name": "read asset",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.192,
+          "evidence_id": "E015",
+          "asset": "asset-1"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.186,
+          "evidence_id": "E016",
+          "asset": "asset-1"
+        },
+        {
+          "name": "read asset",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.187,
+          "evidence_id": "E017",
+          "asset": "asset-2"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.137.0",
+          "status": "passed",
+          "seconds": 0.187,
+          "evidence_id": "E018",
+          "asset": "asset-2"
+        },
+        {
+          "name": "image pull",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 18.945,
+          "evidence_id": "E019",
+          "asset": null
+        },
+        {
+          "name": "dependencies",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 2.072,
+          "evidence_id": "E020",
+          "asset": null
+        },
+        {
+          "name": "container start",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.387,
+          "evidence_id": "E021",
+          "asset": null
+        },
+        {
+          "name": "migration",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 4.832,
+          "evidence_id": "E022",
+          "asset": null
+        },
+        {
+          "name": "API readiness",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.394,
+          "evidence_id": "E023",
+          "asset": null
+        },
+        {
+          "name": "database asset rows",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.145,
+          "evidence_id": "E024",
+          "asset": null
+        },
+        {
+          "name": "authentication",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.288,
+          "evidence_id": "E025",
+          "asset": null
+        },
+        {
+          "name": "read asset",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.217,
+          "evidence_id": "E026",
+          "asset": "asset-1"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.208,
+          "evidence_id": "E027",
+          "asset": "asset-1"
+        },
+        {
+          "name": "read asset",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.203,
+          "evidence_id": "E028",
+          "asset": "asset-2"
+        },
+        {
+          "name": "original SHA-256",
+          "version": "v1.140.0",
+          "status": "passed",
+          "seconds": 0.196,
+          "evidence_id": "E029",
+          "asset": "asset-2"
+        },
+        {
+          "name": "cleanup",
+          "version": null,
+          "status": "passed",
+          "seconds": 10.364,
+          "evidence_id": "E030",
+          "asset": null
+        }
+      ]
+    }
+  ],
+  "setup": [
+    {
+      "name": "configuration",
+      "version": null,
+      "status": "passed",
+      "seconds": 0.004,
+      "evidence_id": "E001",
+      "asset": null
+    },
+    {
+      "name": "validate backup",
+      "version": null,
+      "status": "passed",
+      "seconds": 0.001,
+      "evidence_id": "E002",
+      "asset": null
+    },
+    {
+      "name": "Docker preflight",
+      "version": null,
+      "status": "passed",
+      "seconds": 0.09,
+      "evidence_id": "E003",
+      "asset": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E001",
+      "code": "configuration-valid",
+      "detail": "The configuration lists only supported upgrade paths and valid asset selectors."
+    },
+    {
+      "id": "E002",
+      "code": "backup-format",
+      "detail": "The dump has the PostgreSQL custom archive signature. Opened 8 regular media files."
+    },
+    {
+      "id": "E003",
+      "code": "docker-ready",
+      "detail": "A supported Docker Compose plugin and a Linux x86_64 daemon responded."
+    },
+    {
+      "id": "E004",
+      "code": "images-pulled",
+      "detail": "Compose pulled or confirmed the fixed release images."
+    },
+    {
+      "id": "E005",
+      "code": "dependencies-ready",
+      "detail": "PostgreSQL accepted TCP probes and the cache replied PONG."
+    },
+    {
+      "id": "E006",
+      "code": "archive-readable",
+      "detail": "The source pg_restore listed the archive and found the expected asset data entry."
+    },
+    {
+      "id": "E007",
+      "code": "database-restored",
+      "detail": "pg_restore committed the archive into the fresh database."
+    },
+    {
+      "id": "E008",
+      "code": "asset-count-baseline",
+      "detail": "The restored database contains 2 asset rows."
+    },
+    {
+      "id": "E009",
+      "code": "media-copied",
+      "detail": "The source media was read into a separate project volume."
+    },
+    {
+      "id": "E010",
+      "code": "container-started",
+      "detail": "Compose started the requested Immich container."
+    },
+    {
+      "id": "E011",
+      "code": "application-listening",
+      "detail": "Immich logged that it is listening at the requested version after bootstrap."
+    },
+    {
+      "id": "E012",
+      "code": "api-ready",
+      "detail": "The in-network ping returned pong and the version API matched the requested release."
+    },
+    {
+      "id": "E013",
+      "code": "asset-count-matched",
+      "detail": "Database asset row count matched the restore baseline (2)."
+    },
+    {
+      "id": "E014",
+      "code": "authenticated",
+      "detail": "Immich login returned an access token inside the project network."
+    },
+    {
+      "id": "E015",
+      "code": "asset-read",
+      "detail": "The authenticated API returned the requested asset."
+    },
+    {
+      "id": "E016",
+      "code": "sha256-match",
+      "detail": "The streamed original matched the expected SHA-256."
+    },
+    {
+      "id": "E017",
+      "code": "asset-read",
+      "detail": "The authenticated API returned the requested asset."
+    },
+    {
+      "id": "E018",
+      "code": "sha256-match",
+      "detail": "The streamed original matched the expected SHA-256."
+    },
+    {
+      "id": "E019",
+      "code": "images-pulled",
+      "detail": "Compose pulled or confirmed the fixed release images."
+    },
+    {
+      "id": "E020",
+      "code": "dependencies-ready",
+      "detail": "PostgreSQL accepted TCP probes and the cache replied PONG."
+    },
+    {
+      "id": "E021",
+      "code": "container-started",
+      "detail": "Compose started the requested Immich container."
+    },
+    {
+      "id": "E022",
+      "code": "application-listening",
+      "detail": "Immich logged that it is listening at the requested version after bootstrap."
+    },
+    {
+      "id": "E023",
+      "code": "api-ready",
+      "detail": "The in-network ping returned pong and the version API matched the requested release."
+    },
+    {
+      "id": "E024",
+      "code": "asset-count-matched",
+      "detail": "Database asset row count matched the restore baseline (2)."
+    },
+    {
+      "id": "E025",
+      "code": "authenticated",
+      "detail": "Immich login returned an access token inside the project network."
+    },
+    {
+      "id": "E026",
+      "code": "asset-read",
+      "detail": "The authenticated API returned the requested asset."
+    },
+    {
+      "id": "E027",
+      "code": "sha256-match",
+      "detail": "The streamed original matched the expected SHA-256."
+    },
+    {
+      "id": "E028",
+      "code": "asset-read",
+      "detail": "The authenticated API returned the requested asset."
+    },
+    {
+      "id": "E029",
+      "code": "sha256-match",
+      "detail": "The streamed original matched the expected SHA-256."
+    },
+    {
+      "id": "E030",
+      "code": "cleanup-verified",
+      "detail": "No containers, networks or volumes with both project labels remain."
+    }
+  ],
+  "analysis": [],
+  "status": "passed",
+  "documents": {
+    "typeorm": "https://docs.immich.app/errors/#typeorm-upgrade",
+    "backup": "https://docs.immich.app/administration/backup-and-restore/",
+    "source": "https://github.com/immich-app/immich/releases/tag/v1.131.3",
+    "bridge": "https://github.com/immich-app/immich/releases/tag/v1.132.3",
+    "target": "https://github.com/immich-app/immich/releases/tag/v1.137.0"
+  }
+}
